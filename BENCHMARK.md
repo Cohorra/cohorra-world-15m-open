@@ -60,3 +60,33 @@ In addition to 5-minute log returns, `Cohorra-World-15M-Open` jointly predicts 5
 2. **External Foundation Model Scope:** `Amazon Chronos-2` was evaluated zero-shot with native **58-variate cross-asset encoder attention** per window, outputting 21 marginal quantiles (no cross-asset copula -> independent stratified draws). `Chronos-Bolt-Base`, `Chronos-T5-Small`, and `Kronos-Small` were evaluated zero-shot and univariate (independent per-asset marginals/paths). Thus all four external models' ~`0.60` Correlation MAE reflects their lack of a cross-asset copula by construction. Chronos-Bolt's 9-quantile `[0.1..0.9]` grid also incurs ~1.2–1.6% heavy-tail clamping penalty.
 3. **Finite-Sample Coverage Target:** For `S = 48` ensemble trajectories, an ideal well-calibrated empirical `[q10, q90]` interval covers `80% × (S - 1) / (S + 1) = 76.7%` of observations.
 4. **Calibration Split Separation:** U6 group variance scales (`crypto_alt: 1.15`, `crypto_major: 1.15`, `hip3_commodity: 0.85`, `hip3_equity: 1.05`, `hip3_index: 0.95`) were fitted strictly on the earlier Val split (`2026-11-19` to `2026-11-24`), with a 12-hour embargo before Val2.
+
+---
+
+## 5. Portfolio Risk Backtest (`Cohorra-World-15M-Open`, Val2)
+
+Does the model's 2-hour portfolio loss range hold up? For each window we form portfolios from the simulated joint paths, take the 10% quantile of simulated portfolio return as the "one-in-ten worst case", and compare it with the realized return.
+
+- **Windows:** 164 two-hour windows on Val2, one every 30 minutes (overlapping), 48 paths each. Same data boundary as above; the locked test split is untouched.
+- **Portfolios:** five named books plus 300 random long-only and 300 random long-short portfolios over the 58 assets, weights rescaled to gross exposure 1.
+- **Reference:** `FHS Bootstrap`, the strongest classical baseline on marginal CRPS in Section 1.
+- **Significance:** moving-block bootstrap 95% CI on the per-window score difference (block = 4 hours), because overlapping windows are autocorrelated.
+
+| Portfolio set | Lower-tail breach, Open `(target ~10%)` | Lower-tail breach, FHS `(target ~10%)` | Portfolio CRPS, Open (bp) `(lower is better)` | Portfolio CRPS, FHS (bp) `(lower is better)` | CRPS diff vs FHS `(negative = Open better)` | 10% quantile loss diff vs FHS `(negative = Open better)` |
+|---|---:|---:|---:|---:|---:|---:|
+| 300 random long-only | 9.0% | 9.7% | 35.88 | 36.50 | -1.7% (n.s.) | -4.3% (n.s.) |
+| 300 random long-short | 8.7% | 9.4% | 8.89 | 9.08 | **-2.1% (significant)** | **-2.6% (significant)** |
+| Equal weight, all 58 | 7.9% | 11.0% | 34.71 | 35.34 | -1.8% (n.s.) | -4.7% (n.s.) |
+| BTC 40 / ETH 25 / SOL 15 / NVDA 10 / GOLD 10 | 8.5% | 7.9% | 30.76 | 31.31 | -1.8% (n.s.) | -1.9% (n.s.) |
+| Crypto majors, equal weight | 9.2% | 7.3% | 37.23 | 38.13 | -2.4% (n.s.) | -2.4% (n.s.) |
+| Long majors / short alts | 1.8% | 1.8% | 10.06 | 10.24 | -1.8% (n.s.) | +5.1% (significant, FHS better) |
+| Long HIP-3 equities / short majors | 3.0% | 3.7% | 13.67 | 13.76 | -0.6% (n.s.) | -1.0% (n.s.) |
+
+**Reading the table**
+
+1. **Calibration holds.** Across 600 random portfolios, realized 2-hour losses passed the model's one-in-ten worst case about 9% of the time.
+2. **A small, consistent edge over the bootstrap.** Portfolio CRPS is 0.6% to 2.4% lower on every set. The difference is statistically clear only on the random long-short portfolios, where cross-asset structure matters most.
+3. **Classical volatility models remain competitive on downside risk.** On long-only books, `HAR Corr-EWMA Student-t` posts a lower 10% quantile loss than both the bootstrap and this model (about 10% to 12% below the bootstrap, not statistically clear) by quoting wider loss ranges.
+4. **Known asymmetry.** On long-only books the upper end of the model's range is wide: realized gains passed the 90% quantile about 4% of the time. On the two group-neutral books, lower-tail breaches are well under 10% for every method, this model included.
+5. **Same caveat as Section 4.** This is 4.5 days of one market regime.
+
