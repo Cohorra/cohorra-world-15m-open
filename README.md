@@ -4,7 +4,7 @@
 
 - **58 assets jointly modeled:** 5 crypto majors, 25 crypto alts, 5 HIP-3 equity indices, 19 HIP-3 single-name equities, and 4 HIP-3 commodities (`xyz:*`).
 - **17 public Hyperliquid API-schema channels:** 1m/5m OHLCV, 1m realized volatility, Parkinson volatility, USD volume, funding rate, basis/premium, open interest, multi-horizon returns, causal local volatility, and a 2026–2028 NYSE/UTC session clock. Zero proprietary own-node microstructure inputs.
-- **2-hour coherent trajectories:** Generates joint `24 × 5m` return, volatility, and volume trajectories via Optimal-Transport Conditional Flow Matching (OT-CFM) and a 2nd-order Heun ODE integrator with U6 group-level variance calibration.
+- **2-hour coherent trajectories:** Generates joint `24 × 5m` return, volatility, and volume trajectories via Optimal-Transport Conditional Flow Matching (OT-CFM) and a 2nd-order Heun ODE integrator with group-level variance calibration.
 - **Safe, compact weights:** Single lossless `fp32` SafeTensors artifact (`~48.0 MiB`, zero pickle), bundling train-split `[58, 17]` normalization statistics and `[58, 58]` fallback correlation Cholesky factor with SHA-256 verification.
 
 ---

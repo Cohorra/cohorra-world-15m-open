@@ -19,7 +19,7 @@ tags:
 
 - **Model Name:** `Cohorra-World-15M-Open` (`v1.0.0`)
 - **Developer:** Vestige LLC d/b/a Cohorra ([https://cohorra.com/data](https://cohorra.com/data))
-- **Model Type:** Factored Spatio-Temporal Optimal-Transport Conditional Flow-Matching (OT-CFM) Transformer with 2nd-order Heun ODE integration and U6 group-level variance calibration
+- **Model Type:** Factored Spatio-Temporal Optimal-Transport Conditional Flow-Matching (OT-CFM) Transformer with 2nd-order Heun ODE integration and group-level variance calibration
 - **Parameters:** `12,582,531` learnable parameters (`fp32` SafeTensors: `50,364,572 bytes` / `48.03 MiB`, `133` tensors including bundled `corr_chol`, `asset_group_ids`, `norm_mean`, `norm_std`)
 - **Universe:** `58` Hyperliquid perpetual contracts (`30` crypto perpetuals + `28` HIP-3 `xyz:*` equities, indices, and commodities)
 - **Context / Horizon:** `288 × 5-minute` bars (24 hours causal history) → `24 × 5-minute` bars (2 hours joint multi-asset future trajectories)
@@ -39,7 +39,7 @@ tags:
 | `use_fut_clock` / `fut_clock_dim` | `True` / `6` (deterministic future NYSE/UTC session clock) |
 | `use_cond_shock` | `False` (unconditional joint generative model) |
 | Default ODE Sampling | `32` 2nd-order Heun steps, `48` trajectories, 14-day causal rolling shrinkage Cholesky prior |
-| U6 Calibration (fitted on Val) | `zero_mean_2h: true`, scales `{crypto_alt: 1.15, crypto_major: 1.15, hip3_commodity: 0.85, hip3_equity: 1.05, hip3_index: 0.95}` |
+| Group Variance Calibration (fitted on Val) | `zero_mean_2h: true`, scales `{crypto_alt: 1.15, crypto_major: 1.15, hip3_commodity: 0.85, hip3_equity: 1.05, hip3_index: 0.95}` |
 
 ---
 
@@ -68,7 +68,7 @@ All 17 input channels match Hyperliquid's public `/info` API schema (zero propri
 
 - **Chronological Splits (with 12-hour embargoes):**
   - **Train:** `2026-06-05 00:00 UTC` → `2026-11-18 12:00 UTC` (model weights and static `[58, 17]` train normalization stats fitted strictly inside train)
-  - **Val (model selection & U6 calibration):** `2026-11-19 00:00 UTC` → `2026-11-24 12:00 UTC`
+  - **Val (model selection & variance calibration):** `2026-11-19 00:00 UTC` → `2026-11-24 12:00 UTC`
   - **Val2 (reported benchmark holdout):** `2026-11-25 00:00 UTC` → `2026-11-29 12:00 UTC`
   - **Locked Test (`2026-11-30+`):** Untouched during all training, calibration, export, and validation steps.
 - **Training Inputs:** Trained strictly on the 17 public Hyperliquid API-schema channels listed above (zero proprietary own-node microstructure inputs). Inference runs 100% standalone against Hyperliquid's public `/info` REST endpoint.
@@ -80,7 +80,7 @@ All 17 input channels match Hyperliquid's public `/info` API schema (zero propri
 
 Hyperliquid's public `/info` endpoint provides live instantaneous `openInterest` via `metaAndAssetCtxs`, but does not expose historical open-interest candles. In stateless live inference (`public_hl.py`), `log_oi_usd` is populated at the latest bar `t0 - 1` while historical `log_oi_usd` (`< t0 - 1`) and `oi_delta_1h` are masked with `obs_mask = 0`.
 
-We ran an exact 32-window Val2 ablation comparing full historical OI vs. stateless public-API OI masking (identical seeds, 48 samples, 32 Heun steps, U6 calibrated):
+We ran an exact 32-window Val2 ablation comparing full historical OI vs. stateless public-API OI masking (identical seeds, 48 samples, 32 Heun steps, variance-calibrated):
 
 | Val2 Setting (32 Windows, 58 Assets) | CRPS 2h (bp) `(lower is better)` | CRPS 1h (bp) `(lower is better)` | CRPS_z `(lower is better)` | Energy Score `(lower is better)` | Variogram p=0.5 `(lower is better)` | Cov80 `(target 76.7%)` | 58×58 Corr MAE `(lower is better)` | Block Corr MAE `(lower is better)` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
