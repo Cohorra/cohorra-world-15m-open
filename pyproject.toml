@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cohorra-world-15m-open"
+version = "1.0.0"
+description = "Open-weight 12.6M multi-asset conditional flow-matching market world model for 58 Hyperliquid crypto & HIP-3 perpetuals."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0 (Code) AND CC-BY-NC-4.0 (Weights)" }
+authors = [{ name = "Vestige LLC d/b/a Cohorra" }]
+keywords = [
+    "world-model",
+    "flow-matching",
+    "quantitative-finance",
+    "hyperliquid",
+    "time-series",
+    "probabilistic-forecasting",
+    "safetensors",
+    "pytorch",
+]
+dependencies = [
+    "torch>=2.2",
+    "numpy>=1.26",
+    "safetensors>=0.4",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://cohorra.com/data"
+Repository = "https://github.com/Cohorra/cohorra-world-15m-open"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

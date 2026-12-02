@@ -1,0 +1,16 @@
+# Model weight binaries are hosted on Hugging Face and GitHub Releases (v1.0.0), not git history
+*.safetensors
+*.pt
+*.pth
+*.npz
+
+# Python & tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+.DS_Store

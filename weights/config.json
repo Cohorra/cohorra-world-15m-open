@@ -1,0 +1,386 @@
+{
+  "schema": "cohorra.world_open/1",
+  "model_name": "Cohorra-World-15M-Open",
+  "version": "1.0.0",
+  "license_code": "Apache-2.0",
+  "license_weights": "CC-BY-NC-4.0",
+  "homepage": "https://cohorra.com/data",
+  "architecture": {
+    "n_assets": 58,
+    "n_groups": 5,
+    "c_total": 17,
+    "c_target": 3,
+    "context_steps": 288,
+    "horizon_steps": 24,
+    "resolution_minutes": 5,
+    "d_model": 256,
+    "n_heads": 8,
+    "enc_layers": 4,
+    "dec_layers": 5,
+    "mlp_ratio": 3.5,
+    "dropout": 0.14,
+    "prior_df": 0.0,
+    "use_cross_attn": false,
+    "use_fut_clock": true,
+    "fut_clock_dim": 6,
+    "use_cond_shock": false
+  },
+  "channels": {
+    "all": [
+      "log_ret_5m",
+      "parkinson_vol_5m",
+      "log_vol_usd",
+      "funding_bp_8h",
+      "log_rv_1m_5m",
+      "basis_bp",
+      "log_oi_usd",
+      "oi_delta_1h",
+      "ret_1h",
+      "ret_24h",
+      "local_vol_log",
+      "is_us_cash",
+      "is_weekend",
+      "tod_sin",
+      "tod_cos",
+      "dow_sin",
+      "dow_cos"
+    ],
+    "target": [
+      "log_ret_5m",
+      "parkinson_vol_5m",
+      "log_vol_usd"
+    ],
+    "causal_rolling": [
+      "funding_bp_8h",
+      "basis_bp",
+      "log_oi_usd"
+    ],
+    "causal_rolling_window_bars": 2016,
+    "bounded": [
+      "is_us_cash",
+      "is_weekend",
+      "tod_sin",
+      "tod_cos",
+      "dow_sin",
+      "dow_cos"
+    ]
+  },
+  "groups": [
+    "crypto_alt",
+    "crypto_major",
+    "hip3_commodity",
+    "hip3_equity",
+    "hip3_index"
+  ],
+  "assets": [
+    {
+      "symbol": "BTC",
+      "label": "BTC",
+      "group": "crypto_major"
+    },
+    {
+      "symbol": "ETH",
+      "label": "ETH",
+      "group": "crypto_major"
+    },
+    {
+      "symbol": "SOL",
+      "label": "SOL",
+      "group": "crypto_major"
+    },
+    {
+      "symbol": "HYPE",
+      "label": "HYPE",
+      "group": "crypto_major"
+    },
+    {
+      "symbol": "BNB",
+      "label": "BNB",
+      "group": "crypto_major"
+    },
+    {
+      "symbol": "XRP",
+      "label": "XRP",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "ZEC",
+      "label": "ZEC",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "NEAR",
+      "label": "NEAR",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "XMR",
+      "label": "XMR",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "LIT",
+      "label": "LIT",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "AAVE",
+      "label": "AAVE",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "DOGE",
+      "label": "DOGE",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "LINK",
+      "label": "LINK",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "ARB",
+      "label": "ARB",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "WLD",
+      "label": "WLD",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "ADA",
+      "label": "ADA",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "UNI",
+      "label": "UNI",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "ENA",
+      "label": "ENA",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "SUI",
+      "label": "SUI",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "AVAX",
+      "label": "AVAX",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "LTC",
+      "label": "LTC",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "TAO",
+      "label": "TAO",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "CRV",
+      "label": "CRV",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "ZRO",
+      "label": "ZRO",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "PAXG",
+      "label": "PAXG",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "PUMP",
+      "label": "PUMP",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "kPEPE",
+      "label": "kPEPE",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "VVV",
+      "label": "VVV",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "TRUMP",
+      "label": "TRUMP",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "FARTCOIN",
+      "label": "FART",
+      "group": "crypto_alt"
+    },
+    {
+      "symbol": "xyz:XYZ100",
+      "label": "XYZ100",
+      "group": "hip3_index"
+    },
+    {
+      "symbol": "xyz:SP500",
+      "label": "SP500",
+      "group": "hip3_index"
+    },
+    {
+      "symbol": "xyz:SOXL",
+      "label": "SOXL",
+      "group": "hip3_index"
+    },
+    {
+      "symbol": "xyz:KORU",
+      "label": "KORU",
+      "group": "hip3_index"
+    },
+    {
+      "symbol": "xyz:EWY",
+      "label": "EWY",
+      "group": "hip3_index"
+    },
+    {
+      "symbol": "xyz:NVDA",
+      "label": "NVDA",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:ANT",
+      "label": "ANT",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:SKHX",
+      "label": "SKHX",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:SNDK",
+      "label": "SNDK",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:MU",
+      "label": "MU",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:DRAM",
+      "label": "DRAM",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:GOOGL",
+      "label": "GOOGL",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:SKHY",
+      "label": "SKHY",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:AMD",
+      "label": "AMD",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:SMSN",
+      "label": "SMSN",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:NBIS",
+      "label": "NBIS",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:AAPL",
+      "label": "AAPL",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:TSLA",
+      "label": "TSLA",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:INTC",
+      "label": "INTC",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:META",
+      "label": "META",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:MSFT",
+      "label": "MSFT",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:AMZN",
+      "label": "AMZN",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:SPCX",
+      "label": "SPCX",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:CRCL",
+      "label": "CRCL",
+      "group": "hip3_equity"
+    },
+    {
+      "symbol": "xyz:GOLD",
+      "label": "GOLD",
+      "group": "hip3_commodity"
+    },
+    {
+      "symbol": "xyz:SILVER",
+      "label": "SILVER",
+      "group": "hip3_commodity"
+    },
+    {
+      "symbol": "xyz:CL",
+      "label": "CL",
+      "group": "hip3_commodity"
+    },
+    {
+      "symbol": "xyz:BRENTOIL",
+      "label": "BRENTOIL",
+      "group": "hip3_commodity"
+    }
+  ],
+  "sampling_defaults": {
+    "n_ode_steps": 32,
+    "n_samples": 48,
+    "cfg_scale": 1.0,
+    "noise_scale": 1.0,
+    "use_corr_prior": true,
+    "rolling_corr_hl_days": 14.0,
+    "rolling_corr_shrink": 0.06
+  },
+  "u6_calibration": {
+    "zero_mean_2h": true,
+    "group_scales": {
+      "crypto_alt": 1.15,
+      "crypto_major": 1.15,
+      "hip3_commodity": 0.85,
+      "hip3_equity": 1.05,
+      "hip3_index": 0.95
+    }
+  }
+}
