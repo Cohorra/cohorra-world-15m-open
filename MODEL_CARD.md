@@ -69,10 +69,10 @@ All 17 input channels match Hyperliquid's public `/info` API schema (zero propri
 - **Chronological Splits (with 12-hour embargoes):**
   - **Train:** `2026-06-05 00:00 UTC` → `2026-11-18 12:00 UTC` (model weights and static `[58, 17]` train normalization stats fitted strictly inside train)
   - **Val (model selection & variance calibration):** `2026-11-19 00:00 UTC` → `2026-11-24 12:00 UTC`
-  - **Val2 (reported benchmark holdout):** `2026-11-25 00:00 UTC` → `2026-11-29 12:00 UTC`
+  - **Val2 (reported development split):** `2026-11-25 00:00 UTC` → `2026-11-29 12:00 UTC` *(re-used across development iterations; not an unseen holdout)*
   - **Locked Test (`2026-11-30+`):** Untouched during all training, calibration, export, and validation steps.
-- **Training Inputs:** Trained strictly on the 17 public Hyperliquid API-schema channels listed above (zero proprietary own-node microstructure inputs). Inference runs 100% standalone against Hyperliquid's public `/info` REST endpoint.
-- **Clean-Room Weight Parity:** The released SafeTensors file was verified to achieve exact **`0.000e+00`** maximum absolute difference in `fp32` against the audited training checkpoint across Val2 origins.
+- **Training Inputs & Coverage:** Historical training series were built from Cohorra's recorded Hyperliquid node bars and state contexts (`hl_node_bars_1m`, `hl_state_contexts`), restricted strictly to the 17 public Hyperliquid `/info` API-schema channels listed above (zero proprietary own-node microstructure channels). Seventeen of the 58 assets (newer crypto alts) have recorded history beginning `2026-11-07` rather than `2026-06-05` and are masked with `obs_mask = 0` prior to availability. Live inference runs 100% standalone against Hyperliquid's public `/info` REST endpoint.
+- **Clean-Room Weight Parity:** The released SafeTensors file is an exact tensor-for-tensor export of the audited training checkpoint, verified at **`0.000e+00`** maximum absolute output difference in `fp32` on 4 sampled Val2 origins.
 
 ---
 
@@ -103,7 +103,7 @@ See [BENCHMARK.md](BENCHMARK.md) for the full 11-model Val2 comparison table, pe
 - **Known Limitations:**
   - Trained on a 5.5-month regime (June–November 2026); structural market shifts, novel contract listings, extreme black-swan shocks, or exchange outages can fall outside the training distribution.
   - HIP-3 equity/index contracts exhibit lower weekend liquidity and different volatility regimes around US cash open/close and earnings events.
-  - Val2 spans 4.5 days (`32` non-overlapping 2-hour windows); performance differences vs. strong classical baselines on univariate CRPS are within sampling noise, while multivariate joint structure (Energy Score, Variogram, 58×58 Correlation MAE) shows the clearest advantage.
+  - Val2 spans 4.5 days (`32` non-overlapping 2-hour windows, including US Thanksgiving + weekend sessions) and was re-used during development rather than kept as an unseen holdout. On Val2, `Cohorra-World-15M-Open` (`53.65 bp`) does not beat calibrated classical baselines (`HAR Corr-EWMA Student-t + group cal`: `52.81 bp` / Energy Score `4.0675`; `FHS Bootstrap + group cal`: `53.36 bp`), statistically ties uncalibrated `FHS Bootstrap` (`p = 0.97`) and `Cohorra-World-53M-Pro` (`p = 0.73` CRPS, `p = 0.95` Energy Score), and trails `HAR` on 58×58 correlation MAE (`0.1736` vs `0.1626`). See [BENCHMARK.md](BENCHMARK.md) for full calibrated baseline comparisons and finite-sample centering caveats.
   - This open checkpoint is unconditional (`use_cond_shock=False`); conditional what-if stress-testing is reserved for the hosted `Cohorra-World-53M-Pro` service.
 
 ---

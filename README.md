@@ -74,16 +74,18 @@ print("Simulated 58x58 2h correlation shape:", result["corr_matrix_2h"].shape)
 
 ---
 
-## Audited Benchmark Summary (Val2 Dev Split, Nov 25–29 2026)
+## Audited Benchmark Summary (Val2 Development Split, Nov 25–29 2026)
 
-Evaluated on 32 non-overlapping 2-hour Val2 origins, 48 samples, 58 assets. The **World Index (0–100, higher is better)** is an equal 25% average of oracle-scaled CRPS skill, oracle-scaled 58-asset Energy skill, Co-Movement (Corr + Variogram) skill, and `Cov80` calibration accuracy (`target 76.7%`). See [BENCHMARK.md](BENCHMARK.md) for all 11 models, per-group slices, and statistical disclosures, and [MODEL_CARD.md](MODEL_CARD.md) for architecture details and the missing-historical-OI ablation.
+Evaluated on 32 non-overlapping 2-hour Val2 origins, 48 samples, 58 assets. Val2 was re-used during development and is **not** an unseen holdout. The **World Index (0–100, higher is better)** is an equal 25% average of oracle-scaled CRPS skill, oracle-scaled 58-asset Energy skill, Co-Movement (Corr + Variogram) skill, and `Cov80` calibration accuracy (`target 76.7%`). Notice that applying the same Val-fitted group variance calibration (`zero_mean_2h=True`) to classical `HAR` and `FHS` baselines outperforms both neural checkpoints on Val2 (`52.81 bp` and `53.36 bp` vs `53.65 bp`), and `15M-Open` statistically ties `53M-Pro` on Val2 (`p = 0.73` CRPS, `p = 0.95` Energy Score). See [BENCHMARK.md](BENCHMARK.md) for full calibrated baselines, finite-sample centering caveats, per-group slices, and statistical disclosures, and [MODEL_CARD.md](MODEL_CARD.md) for architecture details and the missing-historical-OI ablation.
 
 | Model | Params | Scope | World Index `(0–100, higher is better)` | CRPS 2h (bp) `(lower is better)` | Energy Score `(lower is better)` | Variogram p=0.5 `(lower is better)` | Cov80 `(target 76.7%)` | 58×58 Corr MAE `(lower is better)` |
 |---|---:|---|---:|---:|---:|---:|---:|---:|
-| **Cohorra-World-53M-Pro** *(Hosted API)* | 53.5M | Joint 58-asset (29ch) | **89.7** | **53.58** | 4.3657 | **0.1129** | 78.6% | **0.1552** |
-| **Cohorra-World-15M-Open** *(This Repo)* | **12.6M** | **Joint 58-asset (17ch)** | 88.8 | 53.65 | **4.3650** | **0.1129** | 80.0% | 0.1736 |
-| FHS Bootstrap *(Classical)* | 0 | Joint 58-asset | 87.6 | 53.62 | 4.4115 | 0.1210 | **76.9%** | 0.2429 |
-| HAR Corr-EWMA Student-t *(Classical)* | 0 | Joint 58-asset | 86.0 | 54.70 | 4.4400 | 0.1141 | 82.1% | 0.1626 |
+| **HAR Corr-EWMA Student-t + group cal** *(Calibrated Ref)* | 0 | Joint 58-asset | — | **52.81** | **4.0675** | — | — | 0.1626 |
+| **FHS Bootstrap + group cal** *(Calibrated Ref)* | 0 | Joint 58-asset | — | 53.36 | — | — | — | 0.2429 |
+| **Cohorra-World-53M-Pro** *(Hosted API, + group cal)* | 53.5M | Joint 58-asset (29ch) | **89.7** | 53.58 | 4.3657 | **0.1129** | 78.6% | **0.1552** |
+| **Cohorra-World-15M-Open** *(This Repo, + group cal)* | **12.6M** | **Joint 58-asset (17ch)** | 88.8 | 53.65 | 4.3650 | **0.1129** | 80.0% | 0.1736 |
+| FHS Bootstrap *(Uncalibrated Classical)* | 0 | Joint 58-asset | 87.6 | 53.62 | 4.4115 | 0.1210 | **76.9%** | 0.2429 |
+| HAR Corr-EWMA Student-t *(Uncalibrated Classical)* | 0 | Joint 58-asset | 86.0 | 54.70 | 4.4400 | 0.1141 | 82.1% | 0.1626 |
 | Amazon Chronos-2 *(Zero-Shot)* | 119.5M | 58-var encoder / Marginal quantiles | 69.1 | 56.45 | 4.6671 | 0.1242 | 64.2% | 0.5987 |
 | Amazon Chronos-Bolt-Base *(Zero-Shot)* | 205.3M | Univariate / Marginal quantiles | 67.8 | 58.08 | 4.8664 | 0.1458 | 76.0% | 0.5988 |
 | Tsinghua Kronos-Small *(Zero-Shot)* | 28.7M | Univariate OHLCVA paths | 28.6 | 71.01 | 5.9143 | 0.1408 | 47.6% | 0.5991 |

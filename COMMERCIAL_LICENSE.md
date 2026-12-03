@@ -14,11 +14,9 @@
 - Personal, non-commercial quantitative research and paper-trading evaluation
 - Open-source, non-commercial analysis tools and educational demos (with attribution to Vestige LLC d/b/a Cohorra)
 
-### Requires a Commercial License or Hosted Cohorra Pro Plan
-- Proprietary trading firms, hedge funds, market makers, and quantitative funds
-- Paid signal groups, newsletter/alert services, or commercial trading bots
-- Commercial risk engines, portfolio analytics platforms, exchanges, brokers, or wallets
-- Embedding the weights in a commercial SaaS product or reselling model inference via an API
+### Requires a Commercial Plan or Separate Written Agreement
+- **Internal commercial use** (proprietary trading firms, hedge funds, desks, or commercial trading systems) is covered by the **Cohorra Scale plan** (`https://cohorra.com/data`, subject to `https://cohorra.com/legal/terms`).
+- **External commercial redistribution or product embedding** (paid signal/alert services, commercial risk engines or analytics platforms serving third parties, embedding weights in external SaaS products, or reselling/redistributing model inference or raw feeds) requires a **separate written commercial agreement** with Vestige LLC d/b/a Cohorra.
 
 ---
 
