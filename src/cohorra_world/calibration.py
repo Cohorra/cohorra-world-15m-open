@@ -1,4 +1,4 @@
-"""U6 output-space 2h path-total variance calibration and optional 2h mean-zeroing.
+"""Output-space 2h path-total group variance calibration and optional 2h mean-zeroing.
 
 Decomposes each sampled 5-minute log-return path r[s, t, a] into:
   1. Zero-sum intraday shape:  r_shape[s, t, a] = r[s, t, a] - T[s, a] / L_f
@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-DEFAULT_U6_GROUP_SCALES: dict[str, float] = {
+DEFAULT_GROUP_VARIANCE_SCALES: dict[str, float] = {
     "crypto_alt": 1.15,
     "crypto_major": 1.15,
     "hip3_commodity": 0.85,
@@ -31,18 +31,18 @@ DEFAULT_U6_GROUP_SCALES: dict[str, float] = {
 
 
 @dataclass(frozen=True)
-class U6Calibration:
+class GroupVarianceCalibration:
     group_scales: dict[str, float]
     zero_mean_2h: bool = True
 
     @classmethod
-    def from_config(cls, config: dict[str, Any]) -> "U6Calibration":
-        u6 = config.get("u6_calibration") or {}
-        raw_scales = u6.get("group_scales") or DEFAULT_U6_GROUP_SCALES
+    def from_config(cls, config: dict[str, Any]) -> "GroupVarianceCalibration":
+        cal = config.get("variance_calibration") or config.get("u6_calibration") or {}
+        raw_scales = cal.get("group_scales") or DEFAULT_GROUP_VARIANCE_SCALES
         scales = {str(k): float(v) for k, v in raw_scales.items()}
         return cls(
             group_scales=scales,
-            zero_mean_2h=bool(u6.get("zero_mean_2h", True)),
+            zero_mean_2h=bool(cal.get("zero_mean_2h", True)),
         )
 
     def apply(self, sim_step_rets: np.ndarray, assets: list[dict[str, str]]) -> np.ndarray:
@@ -60,7 +60,7 @@ def apply_output_total_calibration(
     group_scales: dict[str, float],
     zero_mean_2h: bool = True,
 ) -> np.ndarray:
-    """Apply U6 total-deviation scaling and optional 2h mean-zeroing to sampled 5m step returns.
+    """Apply group-level total-deviation scaling and optional 2h mean-zeroing to sampled 5m step returns.
 
     Accepts either:
       - [S, L_f, A] (single forecast origin)

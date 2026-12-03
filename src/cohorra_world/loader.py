@@ -14,7 +14,7 @@ import numpy as np
 import torch
 from safetensors.torch import load_file
 
-from .calibration import U6Calibration
+from .calibration import GroupVarianceCalibration
 from .model import MarketWorldModel
 from .public_hl import LiveContext
 
@@ -64,13 +64,13 @@ def _verify_checksums(weights_dir: Path) -> None:
 
 @dataclass
 class OpenModelBundle:
-    """Loaded `Cohorra-World-15M-Open` model + train normalization stats + U6 calibration."""
+    """Loaded `Cohorra-World-15M-Open` model + train normalization stats + group variance calibration."""
 
     model: MarketWorldModel
     config: dict[str, Any]
     norm_mean: np.ndarray        # [58, 17] float32
     norm_std: np.ndarray         # [58, 17] float32
-    u6_calibration: U6Calibration
+    variance_calibration: GroupVarianceCalibration
     device: torch.device
 
     @property
@@ -96,7 +96,7 @@ class OpenModelBundle:
         n_samples: int | None = None,
         n_ode_steps: int | None = None,
         seed: int | None = 42,
-        apply_u6: bool = True,
+        apply_calibration: bool = True,
         portfolio: dict[str, float] | None = None,
         use_bf16: bool | None = None,
     ) -> dict[str, Any]:
@@ -155,8 +155,8 @@ class OpenModelBundle:
         traj_np = raw_traj.float().cpu().numpy()  # [S, 24, 58, 3]
         lv0 = np.maximum(context.local_vol_t0.astype(np.float64), 1e-6)
         step_rets = traj_np[:, :, :, 0].astype(np.float64) * lv0[None, None, :]
-        if apply_u6:
-            step_rets = self.u6_calibration.apply(step_rets, assets)
+        if apply_calibration:
+            step_rets = self.variance_calibration.apply(step_rets, assets)
         cum_rets = np.cumsum(step_rets, axis=1)  # [S, 24, 58]
 
         lf = cum_rets.shape[1]
@@ -216,7 +216,7 @@ class OpenModelBundle:
             "device": str(self.device),
             "n_samples": s_n,
             "n_ode_steps": steps,
-            "u6_applied": bool(apply_u6),
+            "calibration_applied": bool(apply_calibration),
             "elapsed_ms": round((time.time() - t0_wall) * 1000.0, 1),
             "assets": per_asset,
             "portfolio": portfolio_out,
@@ -281,13 +281,13 @@ def load_open_model(
 
     dev = _resolve_device(device)
     model = model.to(dev).eval()
-    u6 = U6Calibration.from_config(config)
+    variance_cal = GroupVarianceCalibration.from_config(config)
 
     return OpenModelBundle(
         model=model,
         config=config,
         norm_mean=norm_mean,
         norm_std=norm_std,
-        u6_calibration=u6,
+        variance_calibration=variance_cal,
         device=dev,
     )

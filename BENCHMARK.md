@@ -72,7 +72,7 @@ Does the model's 2-hour portfolio loss range hold up? For each window we form po
 
 - **Windows:** 164 two-hour windows on Val2, one every 30 minutes (overlapping), 48 paths each. Same data boundary as above; the locked test split is untouched.
 - **Portfolios:** five named books plus 300 random long-only and 300 random long-short portfolios over the 58 assets, weights rescaled to gross exposure 1.
-- **Reference:** `FHS Bootstrap`, the strongest classical baseline on marginal CRPS in Section 1.
+- **Reference:** Uncalibrated `FHS Bootstrap` (the strongest *uncalibrated* classical baseline on marginal CRPS in Section 1; note that Val-calibrated `HAR Corr-EWMA Student-t + group cal` scores lower marginal CRPS at `52.81 bp` and is discussed in item 3 below).
 - **Significance:** moving-block bootstrap 95% CI on the per-window score difference (block = 4 hours), because overlapping windows are autocorrelated.
 
 | Portfolio set | Lower-tail breach, Open `(target ~10%)` | Lower-tail breach, FHS `(target ~10%)` | Portfolio CRPS, Open (bp) `(lower is better)` | Portfolio CRPS, FHS (bp) `(lower is better)` | CRPS diff vs FHS `(negative = Open better)` | 10% quantile loss diff vs FHS `(negative = Open better)` |

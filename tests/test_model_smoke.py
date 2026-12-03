@@ -9,7 +9,8 @@ import pytest
 import torch
 
 from cohorra_world import (
-    DEFAULT_U6_GROUP_SCALES,
+    DEFAULT_GROUP_VARIANCE_SCALES,
+    GroupVarianceCalibration,
     PUBLIC_CHANNELS_17,
     MarketWorldModel,
     apply_output_total_calibration,
@@ -48,7 +49,7 @@ def test_session_clock_holidays_halfdays_and_dst() -> None:
     np.testing.assert_allclose(clk[:, 4] ** 2 + clk[:, 5] ** 2, 1.0, atol=1e-5)
 
 
-def test_u6_calibration_preserves_shape_and_correlation() -> None:
+def test_variance_calibration_preserves_shape_and_correlation() -> None:
     rng = np.random.default_rng(123)
     assets = [
         {"symbol": "BTC", "label": "BTC", "group": "crypto_major"},
@@ -57,7 +58,7 @@ def test_u6_calibration_preserves_shape_and_correlation() -> None:
         {"symbol": "xyz:GOLD", "label": "GOLD", "group": "hip3_commodity"},
     ]
     raw = rng.normal(0.0005, 0.002, size=(48, 24, 4)).astype(np.float64)
-    cal = apply_output_total_calibration(raw, assets, DEFAULT_U6_GROUP_SCALES, zero_mean_2h=True)
+    cal = apply_output_total_calibration(raw, assets, DEFAULT_GROUP_VARIANCE_SCALES, zero_mean_2h=True)
     assert cal.shape == raw.shape
 
     # Zero-mean 2h totals
@@ -73,6 +74,13 @@ def test_u6_calibration_preserves_shape_and_correlation() -> None:
     corr_raw = np.corrcoef(raw.sum(axis=1).T)
     corr_cal = np.corrcoef(cal_tot.T)
     np.testing.assert_allclose(corr_cal, corr_raw, atol=1e-12)
+
+    # Backwards-compatible loading of legacy config key
+    legacy = GroupVarianceCalibration.from_config(
+        {"u6_calibration": {"zero_mean_2h": False, "group_scales": {"crypto_major": 1.2}}}
+    )
+    assert legacy.zero_mean_2h is False
+    assert legacy.group_scales["crypto_major"] == 1.2
 
 
 def test_tiny_model_forward_and_determinism() -> None:

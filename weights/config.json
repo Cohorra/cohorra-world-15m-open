@@ -373,7 +373,7 @@
     "rolling_corr_hl_days": 14.0,
     "rolling_corr_shrink": 0.06
   },
-  "u6_calibration": {
+  "variance_calibration": {
     "zero_mean_2h": true,
     "group_scales": {
       "crypto_alt": 1.15,
