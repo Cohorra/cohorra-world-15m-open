@@ -1,5 +1,7 @@
 # Cohorra-World-15M-Open
 
+![Cohorra-World-15M-Open: 58 markets, one joint simulation. Market World Index scoreboard.](assets/launch_card.png)
+
 **Open-weight 12.6M-parameter multi-asset conditional flow-matching market world model for 58 Hyperliquid crypto and HIP-3 perpetuals.**
 
 - **58 assets jointly modeled:** 5 crypto majors, 25 crypto alts, 5 HIP-3 equity indices, 19 HIP-3 single-name equities, and 4 HIP-3 commodities (`xyz:*`).
