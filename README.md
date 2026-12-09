@@ -103,7 +103,10 @@ This repository is dual-licensed:
 - **Code (`src/`, `examples/`, `tests/`):** [Apache License 2.0](LICENSE-CODE)
 - **Model Weights (`model.safetensors` & derived weights):** [CC BY-NC 4.0](LICENSE-WEIGHTS) (non-commercial research and educational use only)
 
-For commercial use (trading firms, hedge funds, commercial risk engines, paid signal services, or API/SaaS integration) or hosted access to **`Cohorra-World-53M-Pro`** (29-channel, own-node microstructure + REST / `@cohorra/mcp`), see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md) or visit **[https://cohorra.com/data](https://cohorra.com/data)**.
+For hosted access to **`Cohorra-World-53M-Pro`** (29-channel, own-node microstructure) and the 17-tool Hyperliquid REST & `@cohorra/mcp` API, or commercial rights to the weights, see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md):
+
+- **Self-Serve Hosted API (`Cohorra-World-53M-Pro` & 17-tool REST/MCP API):** Inspect live outputs in the [API Playground](https://cohorra.com/data#playground), start with the **`$19` 7-Day Live Pass** ([https://suite.cohorra.com/data/keys?intent=pass_7d](https://suite.cohorra.com/data/keys?intent=pass_7d), no auto-renewal, full `$19` credited toward Builder or Scale within 7 days), or subscribe to **Founding Builder** (`$49/mo`, list `$79/mo`, personal non-commercial) or **Founding Scale** (`$129/mo`, list `$199/mo`, commercial internal use) at **[https://cohorra.com/data](https://cohorra.com/data)**.
+- **Standalone Commercial Weight Licensing, External SaaS Embedding & Custom Feeds:** Visit **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or contact `sales@cohorra.com`.
 
 ---
 

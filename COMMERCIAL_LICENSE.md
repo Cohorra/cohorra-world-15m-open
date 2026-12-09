@@ -15,8 +15,8 @@
 - Open-source, non-commercial analysis tools and educational demos (with attribution to Vestige LLC d/b/a Cohorra)
 
 ### Requires a Commercial Plan or Separate Written Agreement
-- **Internal commercial use** (proprietary trading firms, hedge funds, desks, or commercial trading systems) is covered by the **Cohorra Scale plan** (`https://cohorra.com/data`, subject to `https://cohorra.com/legal/terms`).
-- **External commercial redistribution or product embedding** (paid signal/alert services, commercial risk engines or analytics platforms serving third parties, embedding weights in external SaaS products, or reselling/redistributing model inference or raw feeds) requires a **separate written commercial agreement** with Vestige LLC d/b/a Cohorra.
+- **Internal commercial use** (proprietary trading firms, hedge funds, desks, or commercial trading systems) is covered by the **Cohorra Scale plan** (Founding Scale `$129/mo`, list `$199/mo`, at `https://cohorra.com/data`, subject to `https://cohorra.com/legal/terms`).
+- **External commercial redistribution or product embedding** (paid signal/alert services, commercial risk engines or analytics platforms serving third parties, embedding weights in external SaaS products, or reselling/redistributing model inference or raw feeds) requires a **separate written commercial agreement** with Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or `sales@cohorra.com`.
 
 ---
 
@@ -24,11 +24,13 @@
 
 If you need commercial rights or production-grade Hyperliquid microstructure modeling without managing live data infrastructure:
 
-1. **Hosted `Cohorra-World-53M-Pro` & Data/MCP API (`https://cohorra.com/data`):**
-   - **4.2× larger model (`53.5M` parameters)** trained on **29 channels** including live own-node Hyperliquid microstructure channels
-   - Continually refreshed market regimes and live REST + `@cohorra/mcp` integration
-2. **Custom Enterprise / Commercial Weight Licensing:**
-   - Contact Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data](https://cohorra.com/data)** for standalone commercial weight licensing inquiries.
+1. **Self-Serve Hosted `Cohorra-World-53M-Pro` & 17-Tool REST/MCP API ([https://cohorra.com/data](https://cohorra.com/data)):**
+   - **4.2× larger model (`53.5M` parameters)** trained on **29 channels** including live own-node Hyperliquid microstructure channels, paired with the 17-tool Hyperliquid REST & `@cohorra/mcp` API (test live responses in the [API Playground](https://cohorra.com/data#playground)).
+   - **7-Day Live Pass (`$19` once):** Full live Builder access for 7 days, no auto-renewal, full `$19` credited toward Builder or Scale within 7 days — **[https://suite.cohorra.com/data/keys?intent=pass_7d](https://suite.cohorra.com/data/keys?intent=pass_7d)**.
+   - **Founding Builder (`$49/mo`, list `$79/mo`):** First 25 seats, locked for life while active; personal, non-commercial use only.
+   - **Founding Scale (`$129/mo`, list `$199/mo`):** First 15 seats, locked for life while active; includes **commercial internal use** rights and `Series v1` Parquet archive access on yearly plans or after the 2nd monthly billing cycle.
+2. **Standalone Commercial Weight Licensing, External SaaS Embedding & Custom Feeds:**
+   - Contact Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or `sales@cohorra.com` for standalone commercial weight licensing, external SaaS embedding, and custom feed inquiries (from `$750/mo`).
 
 ---
 
