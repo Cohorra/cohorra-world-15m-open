@@ -14,7 +14,7 @@ All evaluations below use **strictly out-of-sample (OOS) chronological splits**,
 
 | Rank | Model | World Index `(0–100)` | Marginal `(25%)` | Joint `(25%)` | Structure `(25%)` | Calibration `(25%)` | CRPS 2h `(bp)` | Energy | Vario `p=0.5` | `58×58` CorrMAE | `Cov80` `(tgt 79.4%)` |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **#1** | **Cohorra-World Pro v2 (Hosted API)** | **91.6** | **93.3** | **95.1** | **80.1** | 98.0 | **59.51** | **4.7779** | **0.1376** | **0.1105** | 77.8% |
+| **#1** | **Cohorra-World Pro v2 (API · Rolling Out)** | **91.6** | **93.3** | **95.1** | **80.1** | 98.0 | **59.51** | **4.7779** | **0.1376** | **0.1105** | 77.8% |
 | **#2** | **Cohorra-World-v2-Open (12.5M)** | **90.1** | 92.6 | 94.3 | 75.2 | **98.2** | 59.68 | 4.7951 | 0.1386 | 0.1593 | 78.0% |
 | #3 | Cohorra-World-53M-Pro `v1` (+ cal)* | 87.2 | 88.0 | 90.8 | 72.3 | 97.6 | 60.78 | 4.8619 | 0.1512 | 0.1802 | 81.3% |
 | #4 | HAR-X Corr-EWMA Student-t | 87.1 | 90.8 | 93.1 | 70.8 | 93.8 | 60.11 | 4.8182 | 0.1480 | 0.1977 | 84.3% |
@@ -25,13 +25,13 @@ All evaluations below use **strictly out-of-sample (OOS) chronological splits**,
 | #9 | Amazon Chronos-Bolt-Base (205M) | 59.6 | 54.1 | 54.5 | 38.1 | 91.8 | 68.93 | 5.5672 | 0.1814 | 0.5084 | 72.9% |
 | #10 | Amazon Chronos-T5-Small (46M) | 56.2 | 56.9 | 64.8 | 38.8 | 64.2 | 68.24 | 5.3658 | 0.1705 | 0.5084 | 51.0% |
 
-*\*Both v1 models (`53M-Pro v1` and `15M-Open v1`) overlapped folds 0–1 of this split; on the strictly-OOS 54w Late-Nov fold, `Open v2` (`72.43 bp`) and `Pro v2` (`72.69 bp`) widen their margin over `53M-Pro v1` (`73.42 bp`). Pro v2 uses Cohorra's hosted multi-venue feature set and extended historical coverage; even against a longer-history HAR baseline on the same split (`0.1314` CorrMAE, Index `88.5`), Pro v2 cuts CorrMAE by `−15.9%` and improves 2h CRPS by `−0.67 bp`.*
+*\*Both v1 models (`53M-Pro v1` and `15M-Open v1`) overlapped folds 0–1 of this split; on the strictly-OOS 54w Late-Nov fold, `Open v2` (`72.43 bp`) and `Pro v2` (`72.69 bp`) widen their margin over `53M-Pro v1` (`73.42 bp`). Pro v2 (rolling out next to our Hosted API, which currently serves `Pro v1`) uses Cohorra's proprietary multi-venue feature set and extended historical coverage; even against a longer-history HAR baseline on the same split (`0.1314` CorrMAE, Index `88.5`), Pro v2 cuts CorrMAE by `−15.9%` and improves 2h CRPS by `−0.67 bp`.*
 
 ### 1B. Full Live Walk-Forward Proper-Scoring Table (`258` Windows, Ranked by 2h CRPS)
 
 | Rank | Model | CRPS 2h (bp) | Δ vs HAR (bp) | CRPS 2h (z) | Energy | Variogram (p=0.5) | Log-Vol Score | 2σ Tail Brier | 58×58 CorrMAE | PIT-KS | Cov80 | Latency (ms) | Notes / Paired DM |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| **#1** | **Cohorra-World Pro v2 (Hosted)** | **59.51** | **−0.61** | **0.5646** | **4.7779** | **0.1376** | **1.2040** | **0.1255** | **0.1105** | 0.0416 | 77.8% | Hosted | `−0.17 bp` vs Open v2; `−15.9%` CorrMAE vs ext-HAR |
+| **#1** | **Cohorra-World Pro v2 (API · Rolling Out)** | **59.51** | **−0.61** | **0.5646** | **4.7779** | **0.1376** | **1.2040** | **0.1255** | **0.1105** | 0.0416 | 77.8% | Rolling out | `−0.17 bp` vs Open v2; `−15.9%` CorrMAE vs ext-HAR; API live on Pro v1 |
 | **#2** | **Cohorra-World-v2-Open (4-seed)** | **59.68** | **−0.45** | **0.5664** | **4.7951** | **0.1386** | **1.2049** | **0.1188** | **0.1593** | **0.0394** | **78.0%** | **25.6** | `#1` open weights (`230×` faster than v1) |
 | #3 | HAR-X Corr-EWMA Student-t | 60.11 | −0.01 | 0.5704 | 4.8182 | 0.1480 | 1.2871 | 0.0929 | 0.1977 | 0.0643 | 84.3% | — | Open v2 CI `[−0.82, −0.04]`, DM `p=0.063`, Vario `p<1e-4` |
 | #4 | HAR Corr-EWMA Student-t | 60.12 | 0.00 | 0.5705 | 4.8225 | 0.1487 | 1.2845 | 0.0932 | 0.1977 | 0.0656 | 84.6% | — | Open v2 CI `[−0.87, −0.01]`, DM `p=0.083`, Vario `p<1e-4` |
@@ -66,7 +66,7 @@ All evaluations below use **strictly out-of-sample (OOS) chronological splits**,
 | #6 | Amazon Chronos-Bolt-Base (205M, Zero-Shot) | 89.30 | +6.85 | 0.6568 | 3.0683 | 0.7889 | — | — | 73.5% |
 
 - Paired DM (`1,836w`): vs. `HAR` **`-0.78 bp` (`p = 0.0033`)**, **`-0.00782 z` (`p = 4.5e-9`)**, Variogram **`-13.0%` (`p = 3.3e-48`)**; vs. `HAR-X` **`-0.71 bp` (`p = 0.0057`)**, **`-0.00799 z` (`p = 5.3e-9`)**; vs. `FHS` **`-1.56 bp` (`p = 0.0001`)**.
-- Separately, on Cohorra's cross-asset institutional 6-year crash suite (`1,836w`, `153d`, raw), hosted `Pro v2` scores **`60.90 bp / 0.5481 z`** vs. HAR `62.34 bp` (**`−1.45 bp`**, `p = 7.1e-29`, **`6/6` crashes won** in both raw `bp` and `z`).
+- Separately, on Cohorra's cross-asset institutional 6-year crash suite (`1,836w`, `153d`, raw), `Pro v2` (rolling out next to our Hosted API) scores **`60.90 bp / 0.5481 z`** vs. HAR `62.34 bp` (**`−1.45 bp`**, `p = 7.1e-29`, **`6/6` crashes won** in both raw `bp` and `z`).
 
 ### 2B. Per-Crash Breakdown (`1,836` Strictly-OOS Windows, Open v2)
 
