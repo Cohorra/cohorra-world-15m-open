@@ -1,3 +1,18 @@
+---
+license: cc-by-nc-4.0
+library_name: pytorch
+pipeline_tag: time-series-forecasting
+tags:
+  - time-series-forecasting
+  - probabilistic-forecasting
+  - finance
+  - quantitative-finance
+  - world-model
+  - crypto
+  - equities
+  - safetensors
+---
+
 # Cohorra-World-v2-Open (`cohorra-world-15m-open` v2.0.0)
 
 ![Cohorra Market World Index: Pro v2 (91.6) and Open v2 (90.1) head-to-head vs. v1, classical baselines, and open-weight TSFMs.](assets/world_index_card.png)
