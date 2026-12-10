@@ -1,4 +1,4 @@
-"""Smoke and unit tests for Cohorra-World-15M-Open standalone package."""
+"""Smoke and unit tests for Cohorra-World-v2-Open standalone package."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -39,14 +39,20 @@ def test_session_clock_holidays_halfdays_and_dst() -> None:
         datetime(2026, 7, 6, 14, 0, tzinfo=timezone.utc),
     ]
     ts_ns = np.array([int(dt.timestamp() * 1e9) for dt in dts], dtype=np.int64)
-    clk = compute_session_clock(ts_ns)
-    assert clk.shape == (6, 6)
-    assert clk.dtype == np.float32
-    assert list(clk[:, 0]) == [1.0, 0.0, 1.0, 0.0, 0.0, 1.0]
-    assert list(clk[:, 1]) == [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
-    # Unit-circle norms for tod and dow
-    np.testing.assert_allclose(clk[:, 2] ** 2 + clk[:, 3] ** 2, 1.0, atol=1e-5)
-    np.testing.assert_allclose(clk[:, 4] ** 2 + clk[:, 5] ** 2, 1.0, atol=1e-5)
+
+    clk6 = compute_session_clock(ts_ns)
+    assert clk6.shape == (6, 6)
+    assert clk6.dtype == np.float32
+    assert list(clk6[:, 0]) == [1.0, 0.0, 1.0, 0.0, 0.0, 1.0]
+    assert list(clk6[:, 1]) == [0.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+    np.testing.assert_allclose(clk6[:, 2] ** 2 + clk6[:, 3] ** 2, 1.0, atol=1e-5)
+    np.testing.assert_allclose(clk6[:, 4] ** 2 + clk6[:, 5] ** 2, 1.0, atol=1e-5)
+
+    clk8 = compute_session_clock(ts_ns, include_macro=True, include_boundary_30m=True)
+    assert clk8.shape == (6, 8)
+    assert clk8.dtype == np.float32
+    np.testing.assert_allclose(clk8[:, :6], clk6, atol=1e-6)
+    assert np.all(np.isfinite(clk8[:, 6:8]))
 
 
 def test_variance_calibration_preserves_shape_and_correlation() -> None:
@@ -61,21 +67,17 @@ def test_variance_calibration_preserves_shape_and_correlation() -> None:
     cal = apply_output_total_calibration(raw, assets, DEFAULT_GROUP_VARIANCE_SCALES, zero_mean_2h=True)
     assert cal.shape == raw.shape
 
-    # Zero-mean 2h totals
     cal_tot = cal.sum(axis=1)
     np.testing.assert_allclose(cal_tot.mean(axis=0), 0.0, atol=1e-12)
 
-    # Zero-sum intraday shape preserved identically
     raw_shape = raw - raw.sum(axis=1, keepdims=True) / 24.0
     cal_shape = cal - cal.sum(axis=1, keepdims=True) / 24.0
     np.testing.assert_allclose(cal_shape, raw_shape, atol=1e-12)
 
-    # Cross-asset correlation of 2h totals preserved identically
     corr_raw = np.corrcoef(raw.sum(axis=1).T)
     corr_cal = np.corrcoef(cal_tot.T)
     np.testing.assert_allclose(corr_cal, corr_raw, atol=1e-12)
 
-    # Backwards-compatible loading of legacy config key
     legacy = GroupVarianceCalibration.from_config(
         {"u6_calibration": {"zero_mean_2h": False, "group_scales": {"crypto_major": 1.2}}}
     )
@@ -120,42 +122,54 @@ def test_synthetic_context_masks_historical_oi() -> None:
         norm_std=np.ones((n_assets, 17), dtype=np.float32),
         fallback_corr_chol=np.eye(n_assets, dtype=np.float32),
         mask_historical_oi=True,
+        fut_clock_dim=8,
     )
     assert ctx.ctx_val.shape == (288, n_assets, 17)
     assert ctx.ctx_mask.shape == (288, n_assets, 17)
-    assert ctx.fut_clock.shape == (24, 6)
+    assert ctx.fut_clock.shape == (24, 8)
     assert ctx.rolling_chol.shape == (n_assets, n_assets)
 
     oi_idx = PUBLIC_CHANNELS_17.index("log_oi_usd")
     oi_d1h_idx = PUBLIC_CHANNELS_17.index("oi_delta_1h")
-    # Historical OI strictly masked to 0; latest bar observed
     assert np.all(ctx.ctx_mask[:-1, :, oi_idx] == 0.0)
     assert np.all(ctx.ctx_mask[-1, :, oi_idx] == 1.0)
     assert np.all(ctx.ctx_mask[:, :, oi_d1h_idx] == 0.0)
 
 
-@pytest.mark.skipif(not (WEIGHTS_DIR / "model.safetensors").exists(), reason="Local weights not staged")
+@pytest.mark.skipif(not (WEIGHTS_DIR / "model_s100.safetensors").exists(), reason="Local v2 weights not staged")
 def test_load_real_open_weights_and_smoke_simulate() -> None:
     bundle = load_open_model(WEIGHTS_DIR, device="cpu", verify_sha256=True)
-    assert bundle.model.param_count() == 12_582_531
-    assert bundle.model.c_total == 17
+    assert bundle.is_v2 is True
+    assert len(bundle.models) == 4
+    assert bundle.model.param_count() == 12_466_060
+    assert bundle.model.c_total == 22
     assert bundle.model.use_cond_shock is False
     assert bundle.norm_mean.shape == (58, 17)
     assert bundle.norm_std.shape == (58, 17)
     assert np.all(np.isfinite(bundle.norm_mean))
     assert np.all(np.isfinite(bundle.norm_std)) and np.all(bundle.norm_std > 0.0)
 
-    ctx = build_synthetic_context(
-        58, bundle.norm_mean, bundle.norm_std, bundle.corr_chol, seed=11, mask_historical_oi=True
-    )
+    ctx = bundle.build_synthetic_context(seed=11, mask_historical_oi=True)
     res = bundle.simulate(
         ctx,
-        n_samples=8,
+        n_samples=16,
         n_ode_steps=4,
         seed=11,
         portfolio={"BTC": 0.6, "ETH": 0.4},
     )
+    assert res["version"] == "2.0.0"
+    assert res["n_ensemble_seeds"] == 4
     assert len(res["assets"]) == 58
+    for lbl, row in res["assets"].items():
+        cones = row["cones_bp"]
+        assert set(cones.keys()) == {"15m", "1h", "2h", "4h", "24h"}, f"Missing cones for {lbl}"
+        for hn in ("15m", "1h", "2h", "4h", "24h"):
+            c = cones[hn]
+            vals = [c["q05"], c["q10"], c["q50"], c["q90"], c["q95"]]
+            assert all(np.isfinite(v) for v in vals), f"Non-finite cone for {lbl} {hn}"
+            assert c["q05"] <= c["q10"] <= c["q50"] <= c["q90"] <= c["q95"], (
+                f"Non-monotone cone for {lbl} {hn}: {c}"
+            )
     assert res["corr_matrix_2h"].shape == (58, 58)
     assert np.all(np.isfinite(res["corr_matrix_2h"]))
     assert res["portfolio"] is not None

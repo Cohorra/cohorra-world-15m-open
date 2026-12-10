@@ -1,95 +1,99 @@
-# Cohorra-World-15M-Open — Val2 Benchmark Report
+# Benchmarks: Cohorra-World-v2-Open (`v2.0.0`)
 
-This document reports audited evaluation metrics on the **Val2 development split** (`2026-11-25 00:00 UTC` through `2026-11-29 12:00 UTC`, 32 non-overlapping 2-hour origins, 48 trajectories per origin, 58 Hyperliquid crypto + HIP-3 perpetuals). Val2 was re-used across development iterations and is **not** an unseen holdout.
-
----
-
-## 1. Val2 Comparison (Including Calibrated Classical Baselines)
-
-All models were evaluated on the exact same 32 Val2 origins, 48 samples, and scoring functions (`fair CRPS`, multivariate `Energy Score`, Scheuerer–Hamill `Variogram Score (p=0.5)`, `Cov80`, and `58×58` realized-vs-simulated 2h correlation MAE). Note that the neural checkpoints use **Val-fitted group variance calibration with 2h sample mean centering (`zero_mean_2h=True`)**; the top two classical reference rows below apply the **exact same Val-fitted calibration** to `HAR Corr-EWMA Student-t` and `FHS Bootstrap` for an apples-to-apples comparison. Every column header explicitly states `(lower is better)`, `(higher is better)`, or `(target 76.7%)`.
-
-| Model | Params | Scope | World Index `(0–100, higher is better)` | CRPS 2h (bp) `(lower is better)` | CRPS 1h (bp) `(lower is better)` | Energy Score `(lower is better)` | Variogram p=0.5 `(lower is better)` | Cov80 `(target 76.7%)` | 58×58 Corr MAE `(lower is better)` | Block Corr MAE `(lower is better)` | Rollout Latency (ms) `(lower is better)` |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **HAR Corr-EWMA Student-t + group cal** *(Calibrated Classical Ref)* | 0 | Joint 58-asset | — | **52.81** | — | **4.0675** | — | — | 0.1626 | 0.1016 | 1.04 |
-| **FHS Bootstrap + group cal** *(Calibrated Classical Ref)* | 0 | Joint 58-asset | — | 53.36 | — | — | — | — | 0.2429 | 0.2033 | **0.78** |
-| **Cohorra-World-53M-Pro** *(Hosted API, + group cal)* | 53.5M | Joint 58-asset (29ch) | **89.7** | 53.58 | **33.35** | 4.3657 | **0.1129** | 78.6% | **0.1552** | **0.0941** | 2,574.9 |
-| **Cohorra-World-15M-Open** *(This Repo, + group cal)* | **12.6M** | **Joint 58-asset (17ch)** | 88.8 | 53.65 | 33.80 | 4.3650 | **0.1129** | 80.0% | 0.1736 | 0.1211 | 969.9 |
-| FHS Bootstrap *(Uncalibrated Classical)* | 0 | Joint 58-asset | 87.6 | 53.62 | 33.39 | 4.4115 | 0.1210 | **76.9%** | 0.2429 | 0.2033 | **0.78** |
-| HAR Corr-EWMA Student-t *(Uncalibrated Classical)* | 0 | Joint 58-asset | 86.0 | 54.70 | 34.34 | 4.4400 | 0.1141 | 82.1% | 0.1626 | 0.1016 | 1.04 |
-| Session Corr-EWMA Student-t *(Uncalibrated Classical)* | 0 | Joint 58-asset | 85.7 | 55.04 | 34.06 | 4.4629 | 0.1169 | 80.7% | 0.1631 | 0.1019 | 1.18 |
-| Corr-EWMA Student-t *(Uncalibrated Classical)* | 0 | Joint 58-asset | 84.6 | 55.46 | 33.84 | 4.4997 | 0.1191 | 81.0% | 0.1626 | 0.1016 | 1.04 |
-| Indep EWMA Gaussian *(Uncalibrated Classical)* | 0 | Univariate | 75.6 | 54.30 | 33.96 | 4.4980 | 0.1636 | 82.0% | 0.5987 | 0.5859 | 0.85 |
-| Amazon Chronos-2 *(Zero-Shot)* | 119.5M | 58-var encoder / Marginal quantiles | 69.1 | 56.45 | 35.58 | 4.6671 | 0.1242 | 64.2% | 0.5987 | 0.5878 | 8.7 |
-| Amazon Chronos-Bolt-Base *(Zero-Shot)* | 205.3M | Univariate / Marginal quantiles | 67.8 | 58.08 | 35.93 | 4.8664 | 0.1458 | 76.0% | 0.5988 | 0.5888 | 8.5 |
-| Amazon Chronos-T5-Small *(Zero-Shot)* | 46.2M | Univariate paths | 59.1 | 59.11 | 38.53 | 4.8067 | 0.1270 | 49.1% | 0.5987 | 0.5891 | 289.0 |
-| Tsinghua Kronos-Small *(Zero-Shot)* | 28.7M | Univariate OHLCVA paths | 28.6 | 71.01 | 42.45 | 5.9143 | 0.1408 | 47.6% | 0.5991 | 0.5870 | 30,331.5 |
-
-*Note on parameter count:* The standalone `model.safetensors` artifact contains **`12,582,531`** learnable parameters, verified at exact **`0.000e+00`** fp32 output parity against the audited training checkpoint on 4 sampled Val2 origins. Neural latencies measured on a single GPU; classical baselines on CPU.
+All evaluations below use **strictly out-of-sample (OOS) chronological splits**, identical window grids, `S = 256` trajectories per window, canonical `window-equal` proper scoring rules, and paired day-block HAC Diebold–Mariano tests (`overlap_lag = 3`, gap-aware Bochner-PSD Bartlett kernel). Zero in-sample live-adapted checkpoints are ever reported on historical crashes.
 
 ---
 
-## 2. Per-Asset-Group & Session Breakdown (`Cohorra-World-15M-Open`, Val2)
+## 1. Cohorra Market World Index (`0–100`) & Live 58-Asset Hyperliquid Walk-Forward (Strictly OOS)
 
-| Group | Assets | CRPS 2h (bp) `(lower is better)` | CRPS_z `(lower is better)` | Cov80 `(target 76.7%)` |
-|---|---:|---:|---:|---:|
-| `crypto_major` | 5 | 45.96 | 0.6138 | 85.6% |
-| `crypto_alt` | 25 | 69.03 | 0.6004 | 84.1% |
-| `hip3_equity` | 19 | 42.15 | 0.5684 | 75.9% |
-| `hip3_index` | 5 | 56.94 | 0.6303 | 64.2% |
-| `hip3_commodity` | 4 | 20.44 | 0.4258 | 84.3% |
+- **Split:** 3 chronological walk-forward folds (`Mid-Oct`, `Early-Nov`, `Late-Nov`), **`258` OOS windows across `23` independent days**, 12-hour embargoes between splits, 17 strictly public Hyperliquid channels for Open v2.
+- **Exact target parity:** Pro v2 and Open v2 share the exact same `359,136` target cells (`0` differing cells) and identical zero-move anchors (`CRPS = 81.90 bp`, `Energy = 6.6237`, `CorrMAE = 0.5083`, `Variogram = 0.7601`, `Cov80 target = 79.4%`).
+- **Kronos-Small disclosure:** Included in the benchmark harness, but exceeded the 600-second latency budget at window `20/30` and was excluded from pooled averages.
 
-| Session | Windows | CRPS 2h (bp) `(lower is better)` | CRPS_z `(lower is better)` | Energy Score `(lower is better)` |
-|---|---:|---:|---:|---:|
-| Weekday | 20 | 64.72 | 0.6195 | 5.1433 |
-| Weekend | 12 | 35.59 | 0.5154 | 3.0680 |
+### 1A. Cohorra Market World Index (`0–100`, Equal 25% Average of 4 Pillars, `258` Windows)
+
+| Rank | Model | World Index `(0–100)` | Marginal `(25%)` | Joint `(25%)` | Structure `(25%)` | Calibration `(25%)` | CRPS 2h `(bp)` | Energy | Vario `p=0.5` | `58×58` CorrMAE | `Cov80` `(tgt 79.4%)` |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **#1** | **Cohorra-World Pro v2 (Hosted API)** | **91.6** | **93.3** | **95.1** | **80.1** | 98.0 | **59.51** | **4.7779** | **0.1376** | **0.1105** | 77.8% |
+| **#2** | **Cohorra-World-v2-Open (12.5M)** | **90.1** | 92.6 | 94.3 | 75.2 | **98.2** | 59.68 | 4.7951 | 0.1386 | 0.1593 | 78.0% |
+| #3 | Cohorra-World-53M-Pro `v1` (+ cal)* | 87.2 | 88.0 | 90.8 | 72.3 | 97.6 | 60.78 | 4.8619 | 0.1512 | 0.1802 | 81.3% |
+| #4 | HAR-X Corr-EWMA Student-t | 87.1 | 90.8 | 93.1 | 70.8 | 93.8 | 60.11 | 4.8182 | 0.1480 | 0.1977 | 84.3% |
+| #5 | HAR Corr-EWMA Student-t | 87.0 | 90.8 | 92.8 | 70.8 | 93.5 | 60.12 | 4.8225 | 0.1487 | 0.1977 | 84.6% |
+| #6 | Cohorra-World-15M-Open `v1` (+ cal)* | 86.2 | 87.6 | 90.0 | 70.0 | 97.2 | 60.89 | 4.8782 | 0.1569 | 0.1999 | 81.6% |
+| #7 | FHS Bootstrap | 79.7 | 74.0 | 86.4 | 72.6 | 86.0 | 64.15 | 4.9484 | 0.1859 | 0.1540 | 68.3% |
+| #8 | Amazon Chronos-2 (120M) | 67.7 | 74.2 | 69.0 | 38.3 | 89.2 | 64.09 | 5.2856 | 0.1772 | 0.5083 | 70.8% |
+| #9 | Amazon Chronos-Bolt-Base (205M) | 59.6 | 54.1 | 54.5 | 38.1 | 91.8 | 68.93 | 5.5672 | 0.1814 | 0.5084 | 72.9% |
+| #10 | Amazon Chronos-T5-Small (46M) | 56.2 | 56.9 | 64.8 | 38.8 | 64.2 | 68.24 | 5.3658 | 0.1705 | 0.5084 | 51.0% |
+
+*\*Both v1 models (`53M-Pro v1` and `15M-Open v1`) overlapped folds 0–1 of this split; on the strictly-OOS 54w Late-Nov fold, `Open v2` (`72.43 bp`) and `Pro v2` (`72.69 bp`) widen their margin over `53M-Pro v1` (`73.42 bp`). Pro v2 uses Cohorra's hosted multi-venue feature set and extended historical coverage; even against a longer-history HAR baseline on the same split (`0.1314` CorrMAE, Index `88.5`), Pro v2 cuts CorrMAE by `−15.9%` and improves 2h CRPS by `−0.67 bp`.*
+
+### 1B. Full Live Walk-Forward Proper-Scoring Table (`258` Windows, Ranked by 2h CRPS)
+
+| Rank | Model | CRPS 2h (bp) | Δ vs HAR (bp) | CRPS 2h (z) | Energy | Variogram (p=0.5) | Log-Vol Score | 2σ Tail Brier | 58×58 CorrMAE | PIT-KS | Cov80 | Latency (ms) | Notes / Paired DM |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **#1** | **Cohorra-World Pro v2 (Hosted)** | **59.51** | **−0.61** | **0.5646** | **4.7779** | **0.1376** | **1.2040** | **0.1255** | **0.1105** | 0.0416 | 77.8% | Hosted | `−0.17 bp` vs Open v2; `−15.9%` CorrMAE vs ext-HAR |
+| **#2** | **Cohorra-World-v2-Open (4-seed)** | **59.68** | **−0.45** | **0.5664** | **4.7951** | **0.1386** | **1.2049** | **0.1188** | **0.1593** | **0.0394** | **78.0%** | **25.6** | `#1` open weights (`230×` faster than v1) |
+| #3 | HAR-X Corr-EWMA Student-t | 60.11 | −0.01 | 0.5704 | 4.8182 | 0.1480 | 1.2871 | 0.0929 | 0.1977 | 0.0643 | 84.3% | — | Open v2 CI `[−0.82, −0.04]`, DM `p=0.063`, Vario `p<1e-4` |
+| #4 | HAR Corr-EWMA Student-t | 60.12 | 0.00 | 0.5705 | 4.8225 | 0.1487 | 1.2845 | 0.0932 | 0.1977 | 0.0656 | 84.6% | — | Open v2 CI `[−0.87, −0.01]`, DM `p=0.083`, Vario `p<1e-4` |
+| #5 | Cohorra-World-53M-Pro `v1` (cal) | 60.78 | +0.66 | 0.5765 | 4.8619 | 0.1512 | 1.2813 | 0.0559 | 0.1802 | 0.0543 | 81.3% | 32-ODE | Prior 53.5M flagship; Late-Nov 54w OOS `73.42 bp` |
+| #6 | Cohorra-World-15M-Open `v1` (cal) | 60.89 | +0.77 | 0.5785 | 4.8782 | 0.1569 | 1.3604 | 0.0476 | 0.1999 | 0.0519 | 81.6% | 5,892.9 | Open v2 vs v1: `−1.21 bp`, DM `p=0.0003` |
+| #7 | Amazon Chronos-2 (120M) | 64.09 | +3.97 | 0.6062 | 5.2856 | 0.1772 | 1.8570 | 0.0090 | 0.5083 | 0.0687 | 70.8% | 9.7 | Open v2 vs C2: `−4.41 bp`, DM `p=0.0022` |
+| #8 | FHS Bootstrap | 64.15 | +4.03 | 0.6030 | 4.9484 | 0.1859 | >100 | 0.0291 | 0.1540 | 0.0736 | 68.3% | — | Open v2 vs FHS: `−4.47 bp`, DM `p<1e-4` |
+| #9 | Amazon Chronos-T5-Small (46M) | 68.24 | +8.12 | 0.6486 | 5.3658 | 0.1705 | 8.1713 | 0.0123 | 0.5084 | 0.2019 | 51.0% | 1,605.8 | Open v2 vs T5: `−8.56 bp`, DM `p<1e-4` |
+| #10 | Amazon Chronos-Bolt-Base (205M) | 68.93 | +8.81 | 0.6484 | 5.5672 | 0.1814 | 2.4599 | −0.0532 | 0.5084 | 0.1438 | 72.9% | 11.8 | Open v2 vs Bolt: `−9.26 bp`, DM `p<1e-4` |
+
+### 1C. Strictly-OOS Late-Nov Fold (`54w`, Nov 23–27) & Mutually-OOS Slice (`30w`, Nov 25–27)
+
+- **On Late-Nov (`54w`):** `Cohorra-World-v2-Open` scores **`72.43 bp / 0.5679 z`** and `Pro v2` scores **`72.69 bp / 0.5680 z`**, both ahead of `HAR-X` (`73.04 bp`), `HAR` (`73.10 bp`), `53M-Pro v1` (`73.42 bp`), `15M-Open v1` (`73.61 bp`), and `Chronos-2` (`81.27 bp`).
+- **On the 3-day mutually-OOS `Nov 25–27` slice (`30w`, unseen by both `v1` and `v2`):** `v2-Open` (`65.61 bp`, `CorrMAE 0.1323`, `PIT-KS 0.0478`) beats `v1` (`65.84 bp`), `HAR-X` (`65.78 bp`), `Chronos-2` (`67.06 bp`), `Chronos-Bolt` (`74.12 bp`), and `Chronos-T5` (`77.27 bp`), and is statistically tied with `HAR` on raw bp (`65.58 bp`, `p = 0.97`) while leading `CorrMAE` (`0.1323` vs `0.1445`), `PIT-KS` (`0.0478` vs `0.0809`), and `Cov80` (`81.6%` vs `87.3%`).
 
 ---
 
-## 3. Auxiliary Channel Forecast Skill (Val2)
+## 2. Historical 6-Year Crash Suite (Strictly Chronological OOS)
 
-In addition to 5-minute log returns, `Cohorra-World-15M-Open` jointly predicts 5-minute Parkinson volatility and log USD volume over the 2-hour horizon:
+- **Split:** 6 historical liquidity shocks (`2022–2026`), **`1,836` strictly OOS windows across `153` independent days**, raw with zero post-hoc calibration.
+- **Exact baseline parity:** `HAR` matched across comparator runs to `0.000 bp / 0.00000 z` on both `1,836w` (`82.45 bp / 0.6044 z`) and `288w` (`88.33 bp / 0.6246 z`).
 
-| Target Channel | Model CRPS `(lower is better)` | Best Probabilistic Baseline CRPS `(lower is better)` | Skill vs Best Baseline `(higher is better)` |
-|---|---:|---:|---:|
-| `parkinson_vol_5m` | **0.4581** | 0.5672 *(Prob. Persistence)* | **+19.24%** |
-| `log_vol_usd` | **0.5368** | 0.5837 *(Prob. Persistence)* | **+8.03%** |
+### 2A. Full `1,836`-Window Pooled Comparison (Public Crypto Suite)
 
----
+| Rank | Model | CRPS 2h (bp) | Δ vs HAR (bp) | CRPS 2h (z) | Energy (z) | 58×58 CorrMAE | Log-Vol Score | PIT-KS | Cov80 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **#1** | **Cohorra-World-v2-Open (Raw OOS)** | **81.67** *(81.72 mix)* | **−0.78** | **0.5966** | **2.7417** | **0.0820** | **1.2084** | **0.0284** | 77.5% |
+| #2 | HAR-X Corr-EWMA Student-t | 82.38 | −0.07 | 0.6046 | 2.7692 | 0.1310 | 1.2105 | 0.0581 | 84.1% |
+| #3 | HAR Corr-EWMA Student-t | 82.45 | 0.00 | 0.6044 | 2.7709 | 0.1310 | 1.2193 | 0.0567 | 83.9% |
+| #4 | FHS Bootstrap | 83.23 | +0.78 | 0.6074 | 2.7857 | 0.1518 | 170.66 | 0.0285 | 76.3% |
+| #5 | Amazon Chronos-2 (120M, Zero-Shot) | 84.39 | +1.94 | 0.6188 | 2.9133 | 0.7884 | — | — | 72.0% |
+| #6 | Amazon Chronos-Bolt-Base (205M, Zero-Shot) | 89.30 | +6.85 | 0.6568 | 3.0683 | 0.7889 | — | — | 73.5% |
 
-## 4. Honest Methodology & Statistical Disclosures
+- Paired DM (`1,836w`): vs. `HAR` **`-0.78 bp` (`p = 0.0033`)**, **`-0.00782 z` (`p = 4.5e-9`)**, Variogram **`-13.0%` (`p = 3.3e-48`)**; vs. `HAR-X` **`-0.71 bp` (`p = 0.0057`)**, **`-0.00799 z` (`p = 5.3e-9`)**; vs. `FHS` **`-1.56 bp` (`p = 0.0001`)**.
+- Separately, on Cohorra's cross-asset institutional 6-year crash suite (`1,836w`, `153d`, raw), hosted `Pro v2` scores **`60.90 bp / 0.5481 z`** vs. HAR `62.34 bp` (**`−1.45 bp`**, `p = 7.1e-29`, **`6/6` crashes won** in both raw `bp` and `z`).
 
-1. **Short Re-Used Development Split (4.5 days) & Calibrated Classical Baselines:** Val2 covers 4.5 calendar days (32 non-overlapping 2-hour windows, including US Thanksgiving + weekend sessions) and was re-used across development iterations rather than held out unseen. Paired day-block Diebold–Mariano tests carry a low-cluster warning. Importantly, when the exact same Val-fitted group variance calibration (`zero_mean_2h=True`) is applied to classical baselines, `HAR Corr-EWMA Student-t + group cal` scores **`52.81 bp`** CRPS / **`4.0675`** Energy Score and `FHS Bootstrap + group cal` scores **`53.36 bp`** — ahead of both `Cohorra-World-15M-Open` (`53.65 bp`) and `Cohorra-World-53M-Pro` (`53.58 bp`). `Cohorra-World-15M-Open` also statistically ties uncalibrated `FHS Bootstrap` (`p = 0.97`), statistically ties `53M-Pro` on Val2 (`p = 0.73` CRPS, `p = 0.95` Energy Score), and trails `HAR` on 58×58 correlation MAE (`0.1736` vs `0.1626`).
-2. **Finite-Sample Mean Centering (`zero_mean_2h=True` at `S = 48`):** Subtracting the 2h Monte Carlo sample mean at `S = 48` shrinks finite-sample dispersion without a corresponding adjustment in `fair_sample_crps`, inflating apparent skill versus uncentered runs. For `HAR + group cal`, turning off centering (`zero_mean_2h=False`) raises Val2 CRPS from `52.81 bp` to `54.77 bp`, and raising sample count to `S = 512` with `zero_mean_2h=True` yields `53.55 bp`. Future walk-forward benchmarks will score every model and baseline at `S >= 256` under both centered and uncentered settings.
-3. **External Foundation Model Scope:** `Amazon Chronos-2` was evaluated zero-shot with native **58-variate cross-asset encoder attention** per window, outputting 21 marginal quantiles (no cross-asset copula -> independent stratified draws). `Chronos-Bolt-Base`, `Chronos-T5-Small`, and `Kronos-Small` were evaluated zero-shot and univariate (independent per-asset marginals/paths). Thus all four external models' ~`0.60` Correlation MAE reflects their lack of a cross-asset copula by construction. Chronos-Bolt's 9-quantile `[0.1..0.9]` grid also incurs ~1.2–1.6% heavy-tail clamping penalty.
-4. **Finite-Sample Coverage Target:** For `S = 48` ensemble trajectories, an ideal well-calibrated empirical `[q10, q90]` interval covers `80% × (S - 1) / (S + 1) = 76.7%` of observations.
-5. **Calibration Split Separation:** Group variance scales (`crypto_alt: 1.15`, `crypto_major: 1.15`, `hip3_commodity: 0.85`, `hip3_equity: 1.05`, `hip3_index: 0.95`) were fitted strictly on the earlier Val split (`2026-11-19` to `2026-11-24`), with a 12-hour embargo before Val2.
+### 2B. Per-Crash Breakdown (`1,836` Strictly-OOS Windows, Open v2)
 
----
+| Crash Fold | OOS Window (UTC) | Windows | Open v2 CRPS (bp) | HAR CRPS (bp) | Δ vs HAR (bp / z) | Δ vs HAR-X (bp) | Δ Variogram vs HAR | CorrMAE (v2 vs HAR) | VR (15m–2h) | 4h / 24h Cov80 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Luna '22** | 2022-05-02 – 2022-05-27 | 300 | **103.46** | 103.80 | **−0.33** / **−0.0034z** | −0.02 | **−20.9%** | **0.1269** vs 0.1970 | 0.985–0.998 | 77.7% / 75.5% |
+| **FTX '22** | 2022-11-01 – 2022-11-26 | 300 | **94.94** | 96.80 | **−1.85** / **−0.0076z** | **−1.76** | **−10.9%** | **0.0889** vs 0.1624 | 0.985–0.996 | 81.4% / 76.5% |
+| **SVB '23** | 2023-03-04 – 2023-03-29 | 300 | 68.57* | 67.96 | +0.61* / **−0.0147z** | +0.67* | **−15.4%** | **0.0584** vs 0.1093 | 0.985–0.998 | 73.4% / 68.4% |
+| **Yen Carry '24** | 2024-07-27 – 2024-08-21 | 300 | **72.99** | 74.49 | **−1.50** / **−0.0113z** | **−1.45** | **−12.8%** | **0.1058** vs 0.1225 | 0.989–0.996 | 79.4% / 77.3% |
+| **Tariffs '25** | 2025-03-27 – 2025-04-21 | 300 | **84.23** | 85.07 | **−0.84** / **−0.0041z** | **−0.90** | **−11.8%** | **0.1159** vs 0.1558 | 0.989–0.995 | 81.9% / 81.2% |
+| **H1 '26** | 2026-05-07 – 2026-06-04 | 336 | **66.99** | 67.78 | **−0.79** / **−0.0062z** | **−0.82** | **−7.0%** | **0.0789** vs 0.0966 | 0.991–0.996 | 78.3% / 81.9% |
+| **Pooled (153 d)** | **2022–2026 (6 crashes)** | **1,836** | **81.67** | **82.45** | **−0.78** / **−0.0078z** | **−0.71** | **−13.0%** | **0.0820** vs 0.1310 | **0.985–0.998** | **79.3% / 79.3%** |
 
-## 5. Portfolio Risk Backtest (`Cohorra-World-15M-Open`, Val2)
+*\*SVB '23 caveat: 2 extreme volatility days around the `ARB` listing (`2023-03-23/24`) lifted raw unweighted `bp`, while `v2-Open` won `21/25` days in `CRPS_z` (`-0.0147 z`) and reduced `CorrMAE` by `-46.6%`.*
 
-Does the model's 2-hour portfolio loss range hold up? For each window we form portfolios from the simulated joint paths, take the 10% quantile of simulated portfolio return as the "one-in-ten worst case", and compare it with the realized return.
+### 2C. Matched `288`-Window Slice (`48w × 6` Crashes — Adding `v1 15M-Open` & `Chronos-T5-Small`)
 
-- **Windows:** 164 two-hour windows on Val2, one every 30 minutes (overlapping), 48 paths each. Same data boundary as above; the locked test split is untouched.
-- **Portfolios:** five named books plus 300 random long-only and 300 random long-short portfolios over the 58 assets, weights rescaled to gross exposure 1.
-- **Reference:** Uncalibrated `FHS Bootstrap` (the strongest *uncalibrated* classical baseline on marginal CRPS in Section 1; note that Val-calibrated `HAR Corr-EWMA Student-t + group cal` scores lower marginal CRPS at `52.81 bp` and is discussed in item 3 below).
-- **Significance:** moving-block bootstrap 95% CI on the per-window score difference (block = 4 hours), because overlapping windows are autocorrelated.
+| Model | CRPS 2h (bp) | CRPS 2h (z) | Energy (z) | 58×58 CorrMAE | Cov80 |
+|---|---:|---:|---:|---:|---:|
+| **Cohorra-World-v2-Open (OOS)** | 88.52 | **0.6194** | **2.7966** | **0.1299** | 75.3% |
+| HAR-X Corr-EWMA Student-t | 88.09 | 0.6243 | 2.8071 | 0.1787 | 82.3% |
+| HAR Corr-EWMA Student-t | 88.33 | 0.6246 | 2.8132 | 0.1787 | 82.1% |
+| Amazon Chronos-2 (120M) | 89.33 | 0.6349 | 2.9555 | 0.8356 | 69.9% |
+| FHS Bootstrap | 89.51 | 0.6306 | 2.8311 | 0.2036 | 73.5% |
+| Cohorra-World-15M-Open `v1` (raw) | 90.05 | 0.6415 | 2.8535 | 0.1604 | 81.0% |
+| Cohorra-World-15M-Open `v1` (cal) | 90.56 | 0.6443 | 2.8588 | 0.1604 | 85.5% |
+| Amazon Chronos-Bolt-Base (205M) | 95.05 | 0.6783 | 3.1239 | 0.8358 | 71.1% |
+| Amazon Chronos-T5-Small (46M) | 97.33 | 0.6983 | 3.1530 | 0.8348 | 48.0% |
 
-| Portfolio set | Lower-tail breach, Open `(target ~10%)` | Lower-tail breach, FHS `(target ~10%)` | Portfolio CRPS, Open (bp) `(lower is better)` | Portfolio CRPS, FHS (bp) `(lower is better)` | CRPS diff vs FHS `(negative = Open better)` | 10% quantile loss diff vs FHS `(negative = Open better)` |
-|---|---:|---:|---:|---:|---:|---:|
-| 300 random long-only | 9.0% | 9.7% | 35.88 | 36.50 | -1.7% (n.s.) | -4.3% (n.s.) |
-| 300 random long-short | 8.7% | 9.4% | 8.89 | 9.08 | **-2.1% (significant)** | **-2.6% (significant)** |
-| Equal weight, all 58 | 7.9% | 11.0% | 34.71 | 35.34 | -1.8% (n.s.) | -4.7% (n.s.) |
-| BTC 40 / ETH 25 / SOL 15 / NVDA 10 / GOLD 10 | 8.5% | 7.9% | 30.76 | 31.31 | -1.8% (n.s.) | -1.9% (n.s.) |
-| Crypto majors, equal weight | 9.2% | 7.3% | 37.23 | 38.13 | -2.4% (n.s.) | -2.4% (n.s.) |
-| Long majors / short alts | 1.8% | 1.8% | 10.06 | 10.24 | -1.8% (n.s.) | +5.1% (significant, FHS better) |
-| Long HIP-3 equities / short majors | 3.0% | 3.7% | 13.67 | 13.76 | -0.6% (n.s.) | -1.0% (n.s.) |
-
-**Reading the table**
-
-1. **Calibration holds.** Across 600 random portfolios, realized 2-hour losses passed the model's one-in-ten worst case about 9% of the time.
-2. **A small, consistent edge over the bootstrap.** Portfolio CRPS is 0.6% to 2.4% lower on every set. The difference is statistically clear only on the random long-short portfolios, where cross-asset structure matters most.
-3. **Classical volatility models remain competitive on downside risk.** On long-only books, `HAR Corr-EWMA Student-t` posts a lower 10% quantile loss than both the bootstrap and this model (about 10% to 12% below the bootstrap, not statistically clear) by quoting wider loss ranges.
-4. **Known asymmetry.** On long-only books the upper end of the model's range is wide: realized gains passed the 90% quantile about 4% of the time. On the two group-neutral books, lower-tail breaches are well under 10% for every method, this model included.
-5. **Same caveat as Section 4.** This is 4.5 days of one market regime.
-
+*On the subsampled `288w` slice, `v2-Open` ranks `#1` in `CRPS_z`, Energy, and `CorrMAE`, while raw `bp` (`88.52` vs `HAR 88.33`, `p = 0.82`) reflects subsampling noise; the full `1,836w` split above is the authoritative test.*

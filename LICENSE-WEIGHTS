@@ -1,14 +1,14 @@
-Cohorra-World-15M-Open — Model Weights License
+Cohorra-World-v2-Open (and prior Cohorra-World-15M-Open releases) — Model Weights License
 Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
 
 Copyright (c) 2026 Vestige LLC d/b/a Cohorra (https://cohorra.com/data)
 
 Scope:
-This license governs the model weights (model.safetensors), bundled normalization
+This license governs the model weights (model_s*.safetensors, model.safetensors), bundled normalization
 statistics, calibration parameters, and any fine-tuned, distilled, quantized, or
 otherwise derived model weights. Source code in src/, examples/, and tests/ is
 separately licensed under Apache License 2.0 (see LICENSE-CODE).
-For commercial licensing or hosted Cohorra-World-53M-Pro API/MCP access, see
+For commercial licensing or hosted Cohorra-World Pro API/MCP access, see
 COMMERCIAL_LICENSE.md or visit https://cohorra.com/data.
 
 =======================================================================

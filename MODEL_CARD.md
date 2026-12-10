@@ -1,113 +1,70 @@
----
-license: cc-by-nc-4.0
-library_name: pytorch
-pipeline_tag: time-series-forecasting
-tags:
-  - quantitative-finance
-  - time-series
-  - flow-matching
-  - world-model
-  - probabilistic-forecasting
-  - hyperliquid
-  - safetensors
-  - pytorch
----
+# Model Card: Cohorra-World-v2-Open (`v2.0.0`)
 
-# Model Card — Cohorra-World-15M-Open (`v1.0.0`)
+## Model Summary
 
-## 1. Model Overview
+**Cohorra-World-v2-Open** is an open-weight **12.5M-parameter** (per seed, 4-seed ensemble) multi-asset financial market world model that generates coherent joint return paths (`15m / 1h / 2h`) and analytical probability cones (`4h / 24h`) across **58 Hyperliquid crypto and HIP-3 equity/index/commodity perpetuals** using strictly public market data.
 
-- **Model Name:** `Cohorra-World-15M-Open` (`v1.0.0`)
-- **Developer:** Vestige LLC d/b/a Cohorra ([https://cohorra.com/data](https://cohorra.com/data))
-- **Model Type:** Factored Spatio-Temporal Optimal-Transport Conditional Flow-Matching (OT-CFM) Transformer with 2nd-order Heun ODE integration and group-level variance calibration
-- **Parameters:** `12,582,531` learnable parameters (`fp32` SafeTensors: `50,364,572 bytes` / `48.03 MiB`, `133` tensors including bundled `corr_chol`, `asset_group_ids`, `norm_mean`, `norm_std`)
-- **Universe:** `58` Hyperliquid perpetual contracts (`30` crypto perpetuals + `28` HIP-3 `xyz:*` equities, indices, and commodities)
-- **Context / Horizon:** `288 × 5-minute` bars (24 hours causal history) → `24 × 5-minute` bars (2 hours joint multi-asset future trajectories)
-- **Licenses:** Dual-licensed — Code under **Apache 2.0** (`LICENSE-CODE`), Model Weights under **CC BY-NC 4.0** (`LICENSE-WEIGHTS`). Commercial rights and hosted 29-channel `Cohorra-World-53M-Pro` access are available via [https://cohorra.com/data](https://cohorra.com/data) (see `COMMERCIAL_LICENSE.md`).
-
----
-
-## 2. Architecture Specification
-
-| Hyperparameter | Value |
+| Field | Value |
 |---|---|
-| `n_assets` / `n_groups` | `58` / `5` (`crypto_major`, `crypto_alt`, `hip3_equity`, `hip3_index`, `hip3_commodity`) |
-| `c_total` / `c_target` | `17` input channels / `3` target channels (`log_ret_5m`, `parkinson_vol_5m`, `log_vol_usd`) |
-| `d_model` / `n_heads` | `256` / `8` (1D RoPE along time axis, key-validity-masked cross-asset attention) |
-| `enc_layers` / `dec_layers` | `4` Spatio-Temporal Encoder blocks / `5` AdaLN-Zero DiT Decoder blocks |
-| `mlp_ratio` / `dropout` | `3.5` / `0.14` |
-| `use_fut_clock` / `fut_clock_dim` | `True` / `6` (deterministic future NYSE/UTC session clock) |
-| `use_cond_shock` | `False` (unconditional joint generative model) |
-| Default ODE Sampling | `32` 2nd-order Heun steps, `48` trajectories, 14-day causal rolling shrinkage Cholesky prior |
-| Group Variance Calibration (fitted on Val) | `zero_mean_2h: true`, scales `{crypto_alt: 1.15, crypto_major: 1.15, hip3_commodity: 0.85, hip3_equity: 1.05, hip3_index: 0.95}` |
+| **Model Name** | `Cohorra-World-v2-Open` (release `v2.0.0` of `cohorra-world-15m-open`) |
+| **Developer** | Vestige LLC d/b/a Cohorra |
+| **Parameters** | `12,466,060` learnable parameters per seed (`4`-seed ensemble: `s100, s200, s300, s400`) |
+| **Format** | Lossless `fp32` SafeTensors (`4 × 49.90 MB`, zero pickle) + `config.json` + `SHA256SUMS.txt` |
+| **Code License** | Apache License 2.0 ([LICENSE-CODE](LICENSE-CODE)) |
+| **Weights License** | CC BY-NC 4.0 ([LICENSE-WEIGHTS](LICENSE-WEIGHTS)) — non-commercial research & education |
+| **Universe** | 58 assets: 5 crypto majors, 25 crypto alts, 5 HIP-3 indices, 19 HIP-3 equities, 4 HIP-3 commodities |
+| **Input Schema** | `288 × 5m` (24-hour) context across 17 strictly public channels + 8-dim NYSE/UTC session clock |
+| **Output Horizons** | Joint `24 × 5m` (`15m`, `1h`, `2h`) trajectories + analytical Student-t `4h` & `24h` cones |
 
 ---
 
-## 3. Input Schema: Exact 17 Public Channels
+## Key Upgrades from v1.0.0
 
-All 17 input channels match Hyperliquid's public `/info` API schema (zero proprietary own-node microstructure inputs):
-
-| # | Channel | Target? | Normalization | Public Hyperliquid Source |
-|---:|---|:---:|---|---|
-| 0 | `log_ret_5m` | Yes | Causal shifted `local_vol` (`[-12, 12]`) | `candleSnapshot` (`5m`) |
-| 1 | `parkinson_vol_5m` | Yes | Train-split robust z-score | `candleSnapshot` (`5m`: `log(high / low)`) |
-| 2 | `log_vol_usd` | Yes | Train-split robust z-score | `candleSnapshot` (`5m`: `log(vol_base * close + 1)`) |
-| 3 | `funding_bp_8h` | No | Causal 7-day rolling robust z-score | `fundingHistory` + `metaAndAssetCtxs` |
-| 4 | `log_rv_1m_5m` | No | Train-split robust z-score | `candleSnapshot` (`1m` realized volatility) |
-| 5 | `basis_bp` | No | Causal 7-day rolling robust z-score | `fundingHistory` (`premium`) + live `markPx`/`oraclePx` |
-| 6 | `log_oi_usd` | No | Causal 7-day rolling robust z-score | `metaAndAssetCtxs` (live `t0-1`) or optional OI history |
-| 7 | `oi_delta_1h` | No | Train-split robust z-score | 1h delta of `log_oi_usd` (masked `obs_mask=0` if stateless) |
-| 8 | `ret_1h` | No | Train-split robust z-score | 12-bar log return (split-guarded) |
-| 9 | `ret_24h` | No | Train-split robust z-score | 288-bar log return (split-guarded) |
-| 10 | `local_vol_log` | No | Train-split robust z-score | Causal 1h/6h EWMA blending 70% 1m RV + 30% 5m `r²` |
-| 11–16 | `is_us_cash`, `is_weekend`, `tod_sin`, `tod_cos`, `dow_sin`, `dow_cos` | No | Bounded native `[0, 1]` / `[-1, 1]` | Deterministic 2026–2028 NYSE/UTC session clock |
+1. **Multi-Regime Public Training Data (2020–2026):**
+   - Trained exclusively on 6 years of strictly public historical spot, perpetual, and implied-volatility market data spanning six distinct liquidity shocks (`Luna '22`, `FTX '22`, `SVB '23`, `Yen Carry '24`, `Tariffs '25`, `H1 '26`), then adapted to the 58-asset Hyperliquid + HIP-3 universe strictly on 17 public `/info`-compatible channels (zero proprietary exchange feeds).
+2. **Direct Single-Pass Joint 58-Asset Generation (230× Faster than v1):**
+   - Replaces iterative multi-step ODE sampling on channel-0 returns with direct joint multi-asset path generation and stratified sampling, cutting 4-seed `S=256` rollout latency from `5,892.9 ms` (`v1`) to **`25.6 ms`** (`12.3 ms` single-seed `S=256`, **`6.4 ms`** single-seed `S=64`).
+3. **Tighter Cross-Asset Correlation & Heavy-Tail Calibration:**
+   - Captures time-varying 58×58 cross-asset co-movement and asymmetric downside stress dynamics, cutting `58×58` `CorrMAE` by `19.4%–37.4%` vs. `HAR` and delivering `2.5×` stronger 2σ Tail Brier Skill than `v1` (`13×` `Chronos-2`).
+4. **Calibrated Multi-Horizon Cones (`15m / 1h / 2h / 4h / 24h`):**
+   - Outputs coherent intraday trajectories (`15m`, `1h`, `2h`) alongside analytical `4h` and `24h` probability cones (`79.3% / 79.3%` 80%-interval coverage across the 6-year crash suite).
+5. **SafeTensors Export & Numerical Parity:**
+   - Ships strictly as inference-only code with zero pickle execution and verified `fp32` SafeTensors export parity across all 4 seeds (`head_max_abs_diff = 0.000e+00`, `traj_max_abs_diff <= 1.91e-6`).
 
 ---
 
-## 4. Training Data Provenance & Clean-Room Disclosure
+## Input Channels (17 Strictly Public Channels)
 
-- **Chronological Splits (with 12-hour embargoes):**
-  - **Train:** `2026-06-05 00:00 UTC` → `2026-11-18 12:00 UTC` (model weights and static `[58, 17]` train normalization stats fitted strictly inside train)
-  - **Val (model selection & variance calibration):** `2026-11-19 00:00 UTC` → `2026-11-24 12:00 UTC`
-  - **Val2 (reported development split):** `2026-11-25 00:00 UTC` → `2026-11-29 12:00 UTC` *(re-used across development iterations; not an unseen holdout)*
-  - **Locked Test (`2026-11-30+`):** Untouched during all training, calibration, export, and validation steps.
-- **Training Inputs & Coverage:** Historical training series were built from Cohorra's recorded Hyperliquid node bars and state contexts (`hl_node_bars_1m`, `hl_state_contexts`), restricted strictly to the 17 public Hyperliquid `/info` API-schema channels listed above (zero proprietary own-node microstructure channels). Seventeen of the 58 assets (newer crypto alts) have recorded history beginning `2026-11-07` rather than `2026-06-05` and are masked with `obs_mask = 0` prior to availability. Live inference runs 100% standalone against Hyperliquid's public `/info` REST endpoint.
-- **Clean-Room Weight Parity:** The released SafeTensors file is an exact tensor-for-tensor export of the audited training checkpoint, verified at **`0.000e+00`** maximum absolute output difference in `fp32` on 4 sampled Val2 origins.
+| # | Channel | Description | Normalization |
+|---:|---|---|---|
+| 0 | `log_ret_5m` | 5-minute log return | Divided by causal local volatility |
+| 1 | `parkinson_vol_5m` | 5-minute high-low log range | Robust median/MAD z-score |
+| 2 | `log_vol_usd` | `log(quote_volume_usd + 1)` | Robust median/MAD z-score |
+| 3 | `funding_bp_8h` | 8-hour equivalent funding rate (bp) | Causal 7-day rolling median/MAD z-score |
+| 4 | `log_rv_1m_5m` | Log 5m realized volatility from 1m candles | Robust median/MAD z-score |
+| 5 | `basis_bp` | Mark-vs-oracle basis/premium (bp) | Causal 7-day rolling median/MAD z-score |
+| 6 | `log_oi_usd` | `log(open_interest_usd + 1)` | Causal 7-day rolling median/MAD z-score *(live bar only via public `/info`)* |
+| 7 | `oi_delta_1h` | 1-hour log OI change | Robust median/MAD z-score *(masked when historical OI unavailable)* |
+| 8 | `ret_1h` | Trailing 1-hour log return | Robust median/MAD z-score |
+| 9 | `ret_24h` | Trailing 24-hour log return | Robust median/MAD z-score |
+| 10 | `local_vol_log` | Log causal local volatility | Robust median/MAD z-score |
+| 11–16 | `is_us_cash`, `is_weekend`, `tod_sin/cos`, `dow_sin/cos` | Deterministic NYSE & UTC session clock | Bounded |
 
----
-
-## 5. Val2 Evaluation & Missing-Historical-OI Ablation
-
-Hyperliquid's public `/info` endpoint provides live instantaneous `openInterest` via `metaAndAssetCtxs`, but does not expose historical open-interest candles. In stateless live inference (`public_hl.py`), `log_oi_usd` is populated at the latest bar `t0 - 1` while historical `log_oi_usd` (`< t0 - 1`) and `oi_delta_1h` are masked with `obs_mask = 0`.
-
-We ran an exact 32-window Val2 ablation comparing full historical OI vs. stateless public-API OI masking (identical seeds, 48 samples, 32 Heun steps, variance-calibrated):
-
-| Val2 Setting (32 Windows, 58 Assets) | CRPS 2h (bp) `(lower is better)` | CRPS 1h (bp) `(lower is better)` | CRPS_z `(lower is better)` | Energy Score `(lower is better)` | Variogram p=0.5 `(lower is better)` | Cov80 `(target 76.7%)` | 58×58 Corr MAE `(lower is better)` | Block Corr MAE `(lower is better)` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Full 17-ch (Historical OI supplied)** | `53.64` | `33.80` | `0.5829` | `4.3650` | `0.1129` | `80.0%` | `0.1736` | `0.1211` |
-| **Stateless Public `/info` (Historical OI masked)** | `53.64` | `33.80` | `0.5829` | `4.3648` | `0.1130` | `80.1%` | `0.1740` | `0.1217` |
-| **Delta (Stateless − Full)** | **`+0.00`** | **`+0.00`** | **`+0.0000`** | **`-0.0002`** | **`+0.0001`** | **`+0.1%`** | **`+0.0004`** | **`+0.0006`** |
-
-*(Note: `53.64 bp` here is pure `fp32` evaluation; the `53.65 bp` figure in `BENCHMARK.md` reflects `bf16` autocast GPU benchmarking — a `0.01 bp` numerical rounding difference.)*
-
-Stateless public `/info` inference incurs effectively zero accuracy loss (`0.00 bp` CRPS, `-0.0002` Energy Score, `+0.0004` Corr MAE).
-
-See [BENCHMARK.md](BENCHMARK.md) for the full 11-model Val2 comparison table, per-group breakdown, and auxiliary channel skill (`+19.24%` on `parkinson_vol_5m`, `+8.03%` on `log_vol_usd`).
+*Historical Open Interest nuance:* Hyperliquid's stateless public `/info` endpoint exposes instantaneous live open interest via `metaAndAssetCtxs`, not historical OI candles. In default stateless live mode, `log_oi_usd` is populated at the latest bar `t0 - 1` and earlier OI bars plus `oi_delta_1h` are cleanly masked with `obs_mask = 0`.
 
 ---
 
-## 6. Limitations & Intended Use
+## Standalone Live Public API Verification
 
-- **Intended Use:** Academic quantitative finance research, probabilistic multi-asset risk modeling, non-commercial prototyping, and open benchmarking of generative time-series models.
-- **Out-of-Scope / Commercial Use:** Prohibited under `CC BY-NC 4.0` without a separate commercial license (see `COMMERCIAL_LICENSE.md`).
-- **Known Limitations:**
-  - Trained on a 5.5-month regime (June–November 2026); structural market shifts, novel contract listings, extreme black-swan shocks, or exchange outages can fall outside the training distribution.
-  - HIP-3 equity/index contracts exhibit lower weekend liquidity and different volatility regimes around US cash open/close and earnings events.
-  - Val2 spans 4.5 days (`32` non-overlapping 2-hour windows, including US Thanksgiving + weekend sessions) and was re-used during development rather than kept as an unseen holdout. On Val2, `Cohorra-World-15M-Open` (`53.65 bp`) does not beat calibrated classical baselines (`HAR Corr-EWMA Student-t + group cal`: `52.81 bp` / Energy Score `4.0675`; `FHS Bootstrap + group cal`: `53.36 bp`), statistically ties uncalibrated `FHS Bootstrap` (`p = 0.97`) and `Cohorra-World-53M-Pro` (`p = 0.73` CRPS, `p = 0.95` Energy Score), and trails `HAR` on 58×58 correlation MAE (`0.1736` vs `0.1626`). See [BENCHMARK.md](BENCHMARK.md) for full calibrated baseline comparisons and finite-sample centering caveats.
-  - This open checkpoint is unconditional (`use_cond_shock=False`). Hosted interactive What-If stress-testing in `Cohorra-World-53M-Pro` applies analytical Multivariate Student-t (`df=5`) Block Schur-Complement conditioning over the unconditional 2-hour path distribution with path-consistent 6σ single-shock and joint Mahalanobis clamping (not trained conditional `use_cond_shock` inference). Pro differentiation is product capabilities: live 5-minute freshness, interactive What-If contagion, and portfolio tail VaR/CVaR.
+All four exported checkpoints were verified end-to-end against live `https://api.hyperliquid.xyz/info` (`58/58` assets observed, zero private files):
+- All 58 assets produced finite, strictly monotone (`q05 <= q10 <= q50 <= q90 <= q95`) probability cones across `15m`, `1h`, `2h`, `4h`, and `24h`.
+- 4-seed GPU inference latency: **`41.9 ms`** (`S=64`) / **`43.9 ms`** (`S=256`).
 
 ---
 
-## 7. Important Financial & Regulatory Disclaimer
+## Limitations & Intended Use
 
-`Cohorra-World-15M-Open` and all associated code, weights, scripts, and documentation are provided by Vestige LLC d/b/a Cohorra **strictly for educational and non-commercial quantitative research purposes**. Nothing in this repository or generated by this model constitutes investment, trading, financial, legal, or tax advice, nor a recommendation or solicitation to buy, sell, or hold any cryptocurrency, perpetual futures contract, equity, commodity, or derivative. Vestige LLC d/b/a Cohorra is **not** a registered investment adviser (RIA), broker-dealer, commodity trading advisor (CTA), or commodity pool operator (CPO). Model outputs are synthetic probabilistic scenario simulations — not forecasts or guarantees of future market behavior. Trading leveraged perpetual futures involves substantial risk of rapid and total loss of capital. All code and model weights are provided **"AS IS"**, without warranty of any kind, express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy, or non-infringement. In no event shall Vestige LLC d/b/a Cohorra or its contributors be liable for any direct, indirect, incidental, consequential, or trading losses arising from the use of this software or model.
+- **Intended use:** Non-commercial quantitative risk research, scenario simulation, correlation stress-testing, and academic benchmarking.
+- **Not investment advice:** Outputs are probabilistic risk simulations, not directional trading signals or financial advice.
+- **Sample-size transparency:** While the 6-year historical crash suite spans `153` unseen days (`1,836` windows, `p = 0.0033` bp / `p = 4.5e-9` z vs. `HAR`), the live Hyperliquid walk-forward split covers `23` unseen days (`258` windows), where CRPS margin vs. `HAR-X`/`HAR` (`-0.43 / -0.45 bp`) has bootstrap 95% CIs excluding zero and HAC DM `p = 0.063 / 0.083`, while cross-asset Variogram improvement is strongly significant (`p < 1e-4`).
+- **Extreme listing-day spikes:** Unweighted raw bp CRPS can be sensitive to newly listed single-asset volatility spikes (e.g., `ARB` launch during `SVB '23`, where `v2-Open` won `21/25` days in `CRPS_z` at `-0.0147 z` while trailing `+0.61 bp` in raw bp).

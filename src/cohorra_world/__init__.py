@@ -1,4 +1,4 @@
-"""Cohorra-World-15M-Open: Standalone 12.6M multi-asset market world model."""
+"""Cohorra-World-v2-Open: Standalone 12.5M multi-asset financial market world model."""
 from __future__ import annotations
 
 from .calibration import (
@@ -7,6 +7,7 @@ from .calibration import (
     apply_output_total_calibration,
 )
 from .clock import NYSE_HALF_DAYS, NYSE_HOLIDAYS, compute_session_clock
+from .har_anchor import predict_har_mult_grid, predict_har_mult_single
 from .loader import OpenModelBundle, load_open_model
 from .model import MarketWorldModel
 from .public_hl import (
@@ -16,8 +17,9 @@ from .public_hl import (
     build_synthetic_context,
     fetch_hyperliquid_context,
 )
+from .seasonality import compute_activity_ewma_local_vol_shifted
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 
 __all__ = [
     "__version__",
@@ -32,7 +34,10 @@ __all__ = [
     "PUBLIC_CHANNELS_17",
     "apply_output_total_calibration",
     "build_synthetic_context",
+    "compute_activity_ewma_local_vol_shifted",
     "compute_session_clock",
     "fetch_hyperliquid_context",
     "load_open_model",
+    "predict_har_mult_grid",
+    "predict_har_mult_single",
 ]

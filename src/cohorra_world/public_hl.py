@@ -24,7 +24,8 @@ from typing import Any
 import httpx
 import numpy as np
 
-from .clock import compute_session_clock
+from .calendar import compute_session_clock
+from .seasonality import compute_activity_ewma_local_vol_shifted
 
 HYPERLIQUID_INFO_URL = "https://api.hyperliquid.xyz/info"
 
@@ -70,6 +71,9 @@ class LiveContext:
     origin_ts_utc: str           # ISO-8601 UTC timestamp
     source: str                  # "hyperliquid_public_api" or "synthetic"
     assets_observed: int         # Number of assets with observed returns in last 1h
+    raw_ret_5m: np.ndarray | None = None        # [T, A] float32 (for v2 HAR anchor)
+    obs_mask_ret: np.ndarray | None = None      # [T, A] uint8 (for v2 HAR anchor)
+    origin_clock_row: np.ndarray | None = None  # [fut_clock_dim] float32 (for v2 HAR anchor)
 
 
 def _safe_clip(arr: np.ndarray, lo: float, hi: float) -> np.ndarray:
@@ -364,6 +368,10 @@ def build_features_from_raw_grids(
     rolling_corr_hl_days: float = 14.0,
     rolling_corr_shrink: float = 0.06,
     source: str = "hyperliquid_public_api",
+    assets: list[dict[str, str]] | None = None,
+    seasonality: dict[str, Any] | None = None,
+    low_obs_mask: np.ndarray | None = None,
+    fut_clock_dim: int = 6,
 ) -> LiveContext:
     """Transform aligned [T, 58] raw market grids into exact 17-channel normalized `LiveContext`."""
     n_steps, n_assets = raw_close.shape
@@ -415,28 +423,52 @@ def build_features_from_raw_grids(
         oi_d1h[12:] = values[12:, :, ch_to_idx["log_oi_usd"]] - values[:-12, :, ch_to_idx["log_oi_usd"]]
     values[:, :, ch_to_idx["oi_delta_1h"]] = _safe_clip(oi_d1h, -2.0, 2.0)
 
-    local_vol, lv_obs = _compute_causal_local_vol(raw_ret_5m, rv_clean, use_rv1m=True)
-    values[:, :, ch_to_idx["local_vol_log"]] = np.where(
-        lv_obs, np.log(np.maximum(local_vol, 1e-6)), np.nan
-    ).astype(np.float32)
+    use_v2_seas = seasonality is not None and assets is not None
+    if use_v2_seas:
+        obs_px = (np.isfinite(raw_close) & (raw_close > 0.0)) | np.isfinite(raw_ret_5m)
+        local_vol, lv_obs, _ = compute_activity_ewma_local_vol_shifted(
+            raw_ret_5m, rv_clean, None, obs_px, grid_ts_ns, assets, seasonality, use_gk=False
+        )
+        values[:, :, ch_to_idx["local_vol_log"]] = np.where(
+            lv_obs, np.log(np.maximum(local_vol, 1e-5)), np.nan
+        ).astype(np.float32)
+    else:
+        local_vol, lv_obs = _compute_causal_local_vol(raw_ret_5m, rv_clean, use_rv1m=True)
+        values[:, :, ch_to_idx["local_vol_log"]] = np.where(
+            lv_obs, np.log(np.maximum(local_vol, 1e-6)), np.nan
+        ).astype(np.float32)
 
-    clk = compute_session_clock(grid_ts_ns)
+    if int(fut_clock_dim) == 8:
+        clk = compute_session_clock(
+            grid_ts_ns, cme_sunday_open=True, include_macro=True, include_boundary_30m=True
+        )
+    else:
+        clk = compute_session_clock(grid_ts_ns)
     for k, cname in enumerate(("is_us_cash", "is_weekend", "tod_sin", "tod_cos", "dow_sin", "dow_cos")):
         values[:, :, ch_to_idx[cname]] = clk[:, k][:, None]
 
     obs_mask = np.isfinite(values).astype(np.float32)
     norm_values = np.zeros((n_steps, n_assets, n_ch), dtype=np.float32)
 
-    shifted_vol = np.empty_like(local_vol)
-    shifted_vol[0] = local_vol[0]
-    shifted_vol[1:] = local_vol[:-1]
+    if use_v2_seas:
+        shifted_vol = local_vol
+    else:
+        shifted_vol = np.empty_like(local_vol)
+        shifted_vol[0] = local_vol[0]
+        shifted_vol[1:] = local_vol[:-1]
 
+    low_obs_b = np.asarray(low_obs_mask, dtype=bool) if low_obs_mask is not None else None
     for ai in range(n_assets):
         for ci, cname in enumerate(PUBLIC_CHANNELS_17):
+            if low_obs_b is not None and low_obs_b[ai, ci]:
+                obs_mask[:, ai, ci] = 0.0
+                norm_values[:, ai, ci] = 0.0
+                continue
             m = obs_mask[:, ai, ci] > 0.5
             if ci == 0:
+                vol_floor = 1e-4 if use_v2_seas else 1e-6
                 norm_values[m, ai, ci] = np.clip(
-                    raw_ret_5m[m, ai] / np.maximum(shifted_vol[m, ai], 1e-6), -12.0, 12.0
+                    raw_ret_5m[m, ai] / np.maximum(shifted_vol[m, ai], vol_floor), -12.0, 12.0
                 )
             elif cname in BOUNDED_CHANNELS_6:
                 norm_values[m, ai, ci] = np.clip(values[m, ai, ci], -2.0, 2.0)
@@ -470,7 +502,12 @@ def build_features_from_raw_grids(
     step_ns = 300 * 1_000_000_000
     origin_ts_ns = int(grid_ts_ns[-1]) + step_ns
     fut_ts_ns = origin_ts_ns + np.arange(horizon_steps, dtype=np.int64) * step_ns
-    fut_clock = compute_session_clock(fut_ts_ns)
+    if int(fut_clock_dim) == 8:
+        fut_clock = compute_session_clock(
+            fut_ts_ns, cme_sunday_open=True, include_macro=True, include_boundary_30m=True
+        )
+    else:
+        fut_clock = compute_session_clock(fut_ts_ns)
 
     ctx_val = norm_values[-context_steps:].copy()
     ctx_mask = obs_mask[-context_steps:].copy()
@@ -495,6 +532,9 @@ def build_features_from_raw_grids(
         origin_ts_utc=datetime.fromtimestamp(origin_ts_ns / 1e9, tz=timezone.utc).isoformat(),
         source=source,
         assets_observed=assets_observed,
+        raw_ret_5m=raw_ret_5m.astype(np.float32, copy=True),
+        obs_mask_ret=(obs_mask[:, :, 0] > 0.5).astype(np.uint8),
+        origin_clock_row=clk[-1].astype(np.float32, copy=True),
     )
 
 
@@ -514,6 +554,9 @@ def fetch_hyperliquid_context(
     max_workers: int = 3,
     request_interval_s: float = 0.22,
     timeout_s: float = 20.0,
+    seasonality: dict[str, Any] | None = None,
+    low_obs_mask: np.ndarray | None = None,
+    fut_clock_dim: int = 6,
 ) -> LiveContext:
     """Fetch live public Hyperliquid data for all 58 assets and build the 17-channel context.
 
@@ -699,6 +742,10 @@ def fetch_hyperliquid_context(
         context_steps=context_steps,
         horizon_steps=horizon_steps,
         source="hyperliquid_public_api",
+        assets=assets,
+        seasonality=seasonality,
+        low_obs_mask=low_obs_mask,
+        fut_clock_dim=fut_clock_dim,
     )
 
 
@@ -712,6 +759,10 @@ def build_synthetic_context(
     horizon_steps: int = 24,
     seed: int = 0,
     mask_historical_oi: bool = True,
+    assets: list[dict[str, str]] | None = None,
+    seasonality: dict[str, Any] | None = None,
+    low_obs_mask: np.ndarray | None = None,
+    fut_clock_dim: int = 6,
 ) -> LiveContext:
     """Build a deterministic synthetic 17-channel context for offline smoke testing (zero network)."""
     rng = np.random.default_rng(seed)
@@ -746,4 +797,8 @@ def build_synthetic_context(
         context_steps=context_steps,
         horizon_steps=horizon_steps,
         source="synthetic",
+        assets=assets,
+        seasonality=seasonality,
+        low_obs_mask=low_obs_mask,
+        fut_clock_dim=fut_clock_dim,
     )
