@@ -16,7 +16,7 @@
 
 ### Requires a Commercial Plan or Separate Written Agreement
 - **Internal commercial use** (proprietary trading firms, hedge funds, desks, or commercial trading systems) is covered by the **Cohorra Scale plan** (Founding Scale `$129/mo`, list `$199/mo`, at `https://cohorra.com/data`, subject to `https://cohorra.com/legal/terms`).
-- **External commercial redistribution or product embedding** (paid signal/alert services, commercial risk engines or analytics platforms serving third parties, embedding weights in external SaaS products, or reselling/redistributing model inference or raw feeds) requires a **separate written commercial agreement** with Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or `sales@cohorra.com`.
+- **External commercial redistribution or product embedding** (paid signal/alert services, commercial risk engines or analytics platforms serving third parties, embedding weights in external SaaS products, or reselling/redistributing model inference or raw feeds) requires a **separate written commercial agreement** with Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or `contact@cohorra.com`.
 
 ---
 
@@ -30,7 +30,7 @@ If you need commercial rights or production-grade Hyperliquid microstructure mod
    - **Founding Builder (`$49/mo`, list `$79/mo`):** First 25 seats, locked for life while active; personal, non-commercial use only.
    - **Founding Scale (`$129/mo`, list `$199/mo`):** First 15 seats, locked for life while active; includes **commercial internal use** rights and `Series v1` Parquet archive access on yearly plans or after the 2nd monthly billing cycle.
 2. **Standalone Commercial Weight Licensing, External SaaS Embedding & Custom Feeds:**
-   - Contact Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or `sales@cohorra.com` for standalone commercial weight licensing, external SaaS embedding, and custom feed inquiries (from `$750/mo`).
+   - Contact Vestige LLC d/b/a Cohorra via **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or `contact@cohorra.com` for standalone commercial weight licensing, external SaaS embedding, and custom feed inquiries (from `$750/mo`).
 
 ---
 

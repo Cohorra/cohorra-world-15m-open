@@ -139,7 +139,7 @@ This repository is dual-licensed:
 For hosted access to **`Cohorra-World Pro`** and the 17-tool Hyperliquid REST & `@cohorra/mcp` API, or commercial rights to the weights, see [COMMERCIAL_LICENSE.md](COMMERCIAL_LICENSE.md):
 
 - **Self-Serve Hosted API & 17-Tool REST/MCP API (currently serving `Pro v1`, upgrading to `Pro v2` next):** Inspect live outputs in the [API Playground](https://cohorra.com/data#playground), start with the **`$19` 7-Day Live Pass** ([https://suite.cohorra.com/data/keys?intent=pass_7d](https://suite.cohorra.com/data/keys?intent=pass_7d), no auto-renewal, full `$19` credited toward Builder or Scale within 7 days), or subscribe to **Founding Builder** (`$49/mo`, list `$79/mo`, personal non-commercial) or **Founding Scale** (`$129/mo`, list `$199/mo`, commercial internal use) at **[https://cohorra.com/data](https://cohorra.com/data)**.
-- **Standalone Commercial Weight Licensing, External SaaS Embedding & Custom Feeds:** Visit **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or contact `sales@cohorra.com`.
+- **Standalone Commercial Weight Licensing, External SaaS Embedding & Custom Feeds:** Visit **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or contact `contact@cohorra.com`.
 
 ---
 
