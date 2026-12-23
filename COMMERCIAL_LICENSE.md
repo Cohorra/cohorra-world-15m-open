@@ -25,7 +25,7 @@
 If you need commercial rights or production-grade Hyperliquid microstructure modeling without managing live data infrastructure:
 
 1. **Self-Serve Hosted `Cohorra-World Pro` & 17-Tool REST/MCP API ([https://cohorra.com/data](https://cohorra.com/data)):**
-   - **Hosted Cohorra-World Pro** trained on live Hyperliquid microstructure channels and served alongside the 17-tool Hyperliquid REST & `@cohorra/mcp` API (test live responses in the [API Playground](https://cohorra.com/data#playground)).
+   - **Hosted Cohorra-World Pro**, served alongside the 17-tool Hyperliquid REST & `@cohorra/mcp` API (test live responses in the [API Playground](https://cohorra.com/data#playground)).
    - **7-Day Live Pass (`$19` once):** Full live Builder access for 7 days, no auto-renewal, full `$19` credited toward Builder or Scale within 7 days — **[https://suite.cohorra.com/data/keys?intent=pass_7d](https://suite.cohorra.com/data/keys?intent=pass_7d)**.
    - **Founding Builder (`$49/mo`, list `$79/mo`):** First 25 seats, locked for life while active; personal, non-commercial use only.
    - **Founding Scale (`$129/mo`, list `$199/mo`):** First 15 seats, locked for life while active; includes **commercial internal use** rights and `Series v1` Parquet archive access on yearly plans or after the 2nd monthly billing cycle.
