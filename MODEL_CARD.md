@@ -68,3 +68,7 @@ All four exported checkpoints were verified end-to-end against live `https://api
 - **Not investment advice:** Outputs are probabilistic risk simulations, not directional trading signals or financial advice.
 - **Sample-size transparency:** While the 6-year historical crash suite spans `153` unseen days (`1,836` windows, `p = 0.0033` bp / `p = 4.5e-9` z vs. `HAR`), the live Hyperliquid walk-forward split covers `23` unseen days (`258` windows), where CRPS margin vs. `HAR-X`/`HAR` (`-0.43 / -0.45 bp`) has bootstrap 95% CIs excluding zero and HAC DM `p = 0.063 / 0.083`, while cross-asset Variogram improvement is strongly significant (`p < 1e-4`).
 - **Extreme listing-day spikes:** Unweighted raw bp CRPS can be sensitive to newly listed single-asset volatility spikes (e.g., `ARB` launch during `SVB '23`, where `v2-Open` won `21/25` days in `CRPS_z` at `-0.0147 z` while trailing `+0.61 bp` in raw bp).
+
+## Data Attribution
+
+- Historical Hyperliquid market fill archives used in open research pipelines incorporate data from **Hydromancer**, licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).

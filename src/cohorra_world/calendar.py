@@ -79,7 +79,7 @@ US_MACRO_UNSCHEDULED_EVENTS_NY: frozenset[str] = frozenset({
 })
 
 # Deterministic public-domain SCHEDULED US Tier-1 macro release schedule (America/New_York: YYYY-MM-DD HH:MM).
-# Verified against Federal Reserve FOMC, BLS NFP/CPI, and archived ForexFactory release_ts (2018-2027):
+# Verified against Federal Reserve FOMC and BLS NFP/CPI official public release schedules (2018-2027):
 US_MACRO_EVENTS_NY: tuple[str, ...] = (
     # 2018
     "2018-01-05 08:30", "2018-01-12 08:30", "2018-01-31 14:00",

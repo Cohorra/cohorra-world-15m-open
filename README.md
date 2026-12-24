@@ -140,6 +140,7 @@ For hosted access to **`Cohorra-World Pro`** and the 17-tool Hyperliquid REST & 
 
 - **Self-Serve Hosted API & 17-Tool REST/MCP API:** Inspect live outputs in the [API Playground](https://cohorra.com/data#playground), start with the **`$19` 7-Day Live Pass** ([https://suite.cohorra.com/data/keys?intent=pass_7d](https://suite.cohorra.com/data/keys?intent=pass_7d), no auto-renewal, full `$19` credited toward Builder or Scale within 7 days), or subscribe to **Founding Builder** (`$49/mo`, list `$79/mo`, personal non-commercial) or **Founding Scale** (`$129/mo`, list `$199/mo`, commercial internal use) at **[https://cohorra.com/data](https://cohorra.com/data)**.
 - **Standalone Commercial Weight Licensing, External SaaS Embedding & Custom Feeds:** Visit **[https://cohorra.com/data#enterprise](https://cohorra.com/data#enterprise)** or contact `contact@cohorra.com`.
+- **Data Attribution:** Historical Hyperliquid market fill archives used in open research pipelines incorporate data from **Hydromancer**, licensed under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 ---
 

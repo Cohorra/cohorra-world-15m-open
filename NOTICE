@@ -5,6 +5,8 @@ This product includes software developed by Vestige LLC d/b/a Cohorra.
 - Code is licensed under the Apache License, Version 2.0 (see LICENSE-CODE).
 - Model weights are licensed under Creative Commons Attribution-NonCommercial 4.0
   International (CC BY-NC 4.0, see LICENSE-WEIGHTS).
+- Historical market fill datasets used in open research benchmarks include data from
+  Hydromancer, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
 
 Important Financial & Regulatory Disclaimer
 Cohorra-World-15M-Open and all associated code, weights, scripts, and documentation
