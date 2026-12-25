@@ -8,7 +8,7 @@
 |---|---|
 | **Model Name** | `Cohorra-World-v2-Open` (release `v2.0.0` of `cohorra-world-15m-open`) |
 | **Developer** | Vestige LLC d/b/a Cohorra |
-| **Parameters** | `12,466,060` learnable parameters per seed (`4`-seed ensemble: `s100, s200, s300, s400`) |
+| **Parameters** | `12,466,060` (`12.47M`, rounded `12.5M`) learnable parameters per seed (`4`-seed ensemble: `s100, s200, s300, s400`) |
 | **Format** | Lossless `fp32` SafeTensors (`4 × 49.90 MB`, zero pickle) + `config.json` + `SHA256SUMS.txt` |
 | **Code License** | Apache License 2.0 ([LICENSE-CODE](LICENSE-CODE)) |
 | **Weights License** | CC BY-NC 4.0 ([LICENSE-WEIGHTS](LICENSE-WEIGHTS)) — non-commercial research & education |
@@ -23,7 +23,7 @@
 1. **Multi-Regime Public Training Data (2020–2026):**
    - Trained exclusively on 6 years of strictly public historical spot, perpetual, and implied-volatility market data spanning six distinct liquidity shocks (`Luna '22`, `FTX '22`, `SVB '23`, `Yen Carry '24`, `Tariffs '25`, `H1 '26`), then adapted to the 58-asset Hyperliquid + HIP-3 universe strictly on 17 public `/info`-compatible channels (zero proprietary exchange feeds).
 2. **Direct Single-Pass Joint 58-Asset Generation (230× Faster than v1):**
-   - Replaces iterative multi-step ODE sampling on channel-0 returns with direct joint multi-asset path generation and stratified sampling, cutting 4-seed `S=256` rollout latency from `5,892.9 ms` (`v1`) to **`25.6 ms`** (`12.3 ms` single-seed `S=256`, **`6.4 ms`** single-seed `S=64`).
+   - Replaces iterative multi-step ODE sampling on channel-0 returns with direct joint multi-asset path generation and stratified sampling, cutting warmed GPU core 4-seed `S=256` rollout latency from `5,892.9 ms` (`v1`) to **`25.6 ms`** (`12.3 ms` single-seed `S=256`, **`6.4 ms`** single-seed `S=64`) on pre-built context tensors in the benchmark harness. End-to-end `bundle.simulate()` wall time across all 4 seeds (including tensor prep, analytical `4h/24h` cone computation, quantile/correlation post-processing, and portfolio risk metrics) measures `~42–44 ms` on GPU (see verification below).
 3. **Tighter Cross-Asset Correlation & Heavy-Tail Calibration:**
    - Captures time-varying 58×58 cross-asset co-movement and asymmetric downside stress dynamics, cutting `58×58` `CorrMAE` by `19.4%–37.4%` vs. `HAR` and delivering `2.5×` stronger 2σ Tail Brier Skill than `v1` (`13×` `Chronos-2`).
 4. **Calibrated Multi-Horizon Cones (`15m / 1h / 2h / 4h / 24h`):**
@@ -58,7 +58,7 @@
 
 All four exported checkpoints were verified end-to-end against live `https://api.hyperliquid.xyz/info` (`58/58` assets observed, zero private files):
 - All 58 assets produced finite, strictly monotone (`q05 <= q10 <= q50 <= q90 <= q95`) probability cones across `15m`, `1h`, `2h`, `4h`, and `24h`.
-- 4-seed GPU inference latency: **`41.9 ms`** (`S=64`) / **`43.9 ms`** (`S=256`).
+- End-to-end 4-seed GPU `bundle.simulate()` wall time (including context tensorization, 4-seed rollout + analytical `4h`/`24h` cones, SciPy/NumPy quantile & correlation assembly, and portfolio VaR/CVaR): **`41.9 ms`** (`S=64`) / **`43.9 ms`** (`S=256`) — compared to **`25.6 ms`** warmed GPU core rollout latency alone in the benchmark harness above.
 
 ---
 
